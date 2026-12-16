@@ -1,0 +1,668 @@
+#include "publish.hpp"
+
+#include <fcntl.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cerrno>
+#include <chrono>
+#include <cstring>
+#include <cstdlib>
+#include <fstream>
+#include <set>
+#include <sstream>
+
+#include "apk.hpp"
+#include "checks.hpp"
+#include "config.hpp"
+#include "exec.hpp"
+#include "i18n.hpp"
+#include "repo_state.hpp"
+#include "yaml.hpp"
+
+namespace frt {
+namespace {
+
+std::string env_value(const char* name) {
+  const char* v = std::getenv(name);
+  return v ? std::string(v) : std::string{};
+}
+
+bool is_dir(const fs::path& p) {
+  std::error_code ec;
+  return fs::is_directory(p, ec);
+}
+
+bool ensure_dir(const fs::path& p, std::string* error) {
+  std::error_code ec;
+  fs::create_directories(p, ec);
+  if (ec) {
+    if (error) *error = trf("err.mkdir", p.string(), ec.message());
+    return false;
+  }
+  if (::access(p.c_str(), W_OK) != 0) {
+    if (error) *error = trf("err.not_writable", p.string());
+    return false;
+  }
+  return true;
+}
+
+std::uint64_t free_bytes(const fs::path& p) {
+  std::error_code ec;
+  auto sp = fs::space(p, ec);
+  if (ec) return 0;
+  return static_cast<std::uint64_t>(sp.available);
+}
+
+Issue issue(Severity sev, std::string code, std::string msg, std::string detail = {},
+            fs::path file = {}) {
+  Issue i;
+  i.sev = sev;
+  i.code = std::move(code);
+  i.msg = std::move(msg);
+  i.detail = std::move(detail);
+  i.file = std::move(file);
+  return i;
+}
+
+std::string sanitize_name(std::string s) {
+  for (char& c : s) {
+    if (!(std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' || c == '.')) {
+      c = '_';
+    }
+  }
+  if (s.empty()) s = "repo";
+  return s;
+}
+
+bool copy_file_verified(const fs::path& src, const fs::path& dst, const std::string& want_sha,
+                        std::string* error) {
+  std::error_code ec;
+  fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+  if (ec) {
+    if (error) *error = trf("stage.copy_failed", src.string(), dst.string(), ec.message());
+    return false;
+  }
+  if (!want_sha.empty()) {
+    std::string got = sha256_file(dst);
+    if (got != want_sha) {
+      fs::remove(dst, ec);
+      if (error) {
+        *error = trf("publish.copy_mismatch", dst.filename().string(), want_sha, got);
+      }
+      return false;
+    }
+  }
+  return true;
+}
+
+struct Backup {
+  fs::path dir;
+  std::vector<std::string> index_files;   // names restored on rollback
+  std::vector<std::string> absent_index;  // names removed on rollback
+  std::vector<std::pair<fs::path, fs::path>> overwritten;  // backup, original
+  std::vector<fs::path> created;
+  bool active = false;
+};
+
+std::int64_t now_stamp() {
+  return std::chrono::system_clock::now().time_since_epoch().count();
+}
+
+Backup make_backup(const Repo& repo) {
+  Backup b;
+  b.dir = default_cache_root() / "backups" / sanitize_name(repo.name.empty() ? "repo" : repo.name) /
+          std::to_string(now_stamp());
+  std::error_code ec;
+  fs::create_directories(b.dir, ec);
+  if (ec) return b;
+
+  fs::path repo_dir = repo_dir_path(repo);
+  for (const char* name : {"index-v2.json", "index-v1.jar", "index.xml", "index-v2.json.asc"}) {
+    fs::path p = repo_dir / name;
+    if (!fs::exists(p, ec)) {
+      b.absent_index.emplace_back(name);
+      continue;
+    }
+    fs::path dst = b.dir / name;
+    fs::copy_file(p, dst, fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+      b.active = false;
+      return b;
+    }
+    b.index_files.emplace_back(name);
+  }
+  b.active = true;
+  return b;
+}
+
+void prune_backups(const fs::path& repo_root) {
+  std::error_code ec;
+  std::vector<std::pair<fs::file_time_type, fs::path>> dirs;
+  for (auto& e : fs::directory_iterator(repo_root, fs::directory_options::skip_permission_denied, ec)) {
+    if (!e.is_directory(ec)) continue;
+    auto t = fs::last_write_time(e.path(), ec);
+    if (!ec) dirs.push_back({t, e.path()});
+  }
+  std::sort(dirs.begin(), dirs.end(),
+            [](const auto& a, const auto& b) { return a.first > b.first; });
+  for (std::size_t i = 10; i < dirs.size(); ++i) fs::remove_all(dirs[i].second, ec);
+}
+
+void rollback(const Backup& b, const Repo& repo) {
+  std::error_code ec;
+  fs::path repo_dir = repo_dir_path(repo);
+  for (const auto& name : b.absent_index) fs::remove(repo_dir / name, ec);
+  ec.clear();
+  for (const auto& name : b.index_files) {
+    fs::copy_file(b.dir / name, repo_dir / name, fs::copy_options::overwrite_existing, ec);
+    ec.clear();
+  }
+  for (const auto& dst : b.created) {
+    fs::remove(dst, ec);
+    ec.clear();
+  }
+  for (const auto& [backup, original] : b.overwritten) {
+    fs::copy_file(backup, original, fs::copy_options::overwrite_existing, ec);
+    ec.clear();
+  }
+}
+
+bool has_keystore_pass(const FdroidConfig& conf) {
+  return !conf.get("keystorepass").empty() || !env_value("FDROID_KEY_STORE_PASS").empty();
+}
+
+}  // namespace
+
+RepoLock::~RepoLock() {
+  if (fd_ >= 0) {
+    ::flock(fd_, LOCK_UN);
+    ::close(fd_);
+  }
+}
+
+bool RepoLock::acquire(const fs::path& base, std::string* error) {
+  path_ = base / ".fdroid-repo-tool.lock";
+  fd_ = ::open(path_.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
+  if (fd_ < 0) {
+    if (error) *error = trf("err.lock_open", path_.string(), std::strerror(errno));
+    return false;
+  }
+  if (::flock(fd_, LOCK_EX | LOCK_NB) != 0) {
+    if (error) *error = trf("err.lock_busy", path_.string());
+    ::close(fd_);
+    fd_ = -1;
+    return false;
+  }
+  return true;
+}
+
+std::vector<Issue> run_preflight(const PreflightInput& in) {
+  std::vector<Issue> r;
+  const Repo& repo = in.repo;
+  const Policy* pol = in.policy;
+
+  auto block = [&](std::string code, std::string msg, std::string detail = {}, fs::path f = {}) {
+    r.push_back(issue(Severity::Block, std::move(code), std::move(msg), std::move(detail), std::move(f)));
+  };
+  auto warn = [&](std::string code, std::string msg, std::string detail = {}, fs::path f = {}) {
+    r.push_back(issue(Severity::Warn, std::move(code), std::move(msg), std::move(detail), std::move(f)));
+  };
+  auto ok = [&](std::string code, std::string msg) {
+    r.push_back(issue(Severity::Ok, std::move(code), std::move(msg)));
+  };
+
+  if (repo.base.empty()) {
+    block("preflight.base", tr("preflight.no_base"));
+    return r;
+  }
+  if (!is_dir(repo.base)) {
+    block("preflight.base", trf("preflight.base_missing", repo.base.string()), {}, repo.base);
+    return r;
+  }
+  ok("preflight.base.ok", trf("preflight.base_ok", repo.base.string()));
+
+  // --- external tools -----------------------------------------------------
+  for (const char* tool : {"fdroid", "apksigner", "python3", "java"}) {
+    if (!has_command(tool)) {
+      block("preflight.tool", trf("preflight.tool_missing", tool));
+    } else {
+      ok("preflight.tool.ok", trf("preflight.tool_ok", tool));
+    }
+  }
+  std::string py_detail;
+  if (!python_yaml_ready(&py_detail)) {
+    block("preflight.pyyaml", tr("preflight.pyyaml"), py_detail);
+  }
+
+  // --- config.yml ---------------------------------------------------------
+  if (!in.conf.ok) {
+    block("preflight.config", trf("preflight.config_error", in.conf.path.string()), in.conf.error);
+    return r;
+  }
+  ok("preflight.config.ok", trf("preflight.config_ok", in.conf.path.string()));
+
+  const std::string repo_url = in.conf.get("repo_url");
+  if (repo_url.empty()) {
+    warn("preflight.repo_url", tr("preflight.repo_url_missing"));
+  } else if (repo_url.find("MyFirstFDroidRepo") != std::string::npos) {
+    warn("preflight.repo_url", trf("preflight.repo_url_default", repo_url), repo_url);
+  } else if (repo_url.size() < 5 || repo_url.substr(repo_url.size() - 5) != "/repo") {
+    block("preflight.repo_url", trf("preflight.repo_url_bad", repo_url), repo_url);
+  } else {
+    ok("preflight.repo_url.ok", trf("preflight.repo_url_ok", repo_url));
+  }
+
+  for (const char* key : {"repo_name", "repo_description"}) {
+    if (in.conf.get(key).empty()) warn("preflight.config_field", trf("preflight.config_field", key));
+  }
+  if (in.conf.get("repo_keyalias").empty() && in.conf.get("repo_pubkey").empty()) {
+    block("preflight.keyalias", tr("preflight.keyalias_missing"));
+  }
+  if (!in.conf.get("repo_pubkey").empty()) {
+    warn("preflight.keyalias", tr("preflight.pubkey_mode"));
+  } else if (!has_keystore_pass(in.conf)) {
+    block("preflight.keystorepass", tr("preflight.keystorepass_missing"));
+  }
+
+  const bool smartcard = in.conf.get("keystore") == "NONE";
+  const fs::path keystore = in.conf.keystore_path(repo);
+  if (smartcard) {
+    warn("preflight.keystore", tr("preflight.smartcard"));
+  } else if (keystore.empty()) {
+    block("preflight.keystore", tr("preflight.keystore_missing"));
+  } else if (!fs::exists(keystore)) {
+    block("preflight.keystore", trf("preflight.keystore_missing", keystore.string()), {}, keystore);
+  } else if (::access(keystore.c_str(), R_OK) != 0) {
+    block("preflight.keystore", trf("preflight.keystore_unreadable", keystore.string()), {}, keystore);
+  } else {
+    struct stat sb;
+    if (::stat(keystore.c_str(), &sb) == 0 && (sb.st_mode & (S_IRWXG | S_IRWXO))) {
+      warn("preflight.keystore_perm", trf("preflight.keystore_perm", keystore.string()), {}, keystore);
+    } else {
+      ok("preflight.keystore.ok", trf("preflight.keystore_ok", keystore.string()));
+    }
+  }
+
+  // --- directories --------------------------------------------------------
+  // Preflight is a check: it must not create repository directories.  A
+  // missing output dir is only a warning because fdroid update creates it.
+  auto check_dir = [&](const fs::path& path, const std::string& code, bool required) {
+    std::error_code dec;
+    if (fs::is_directory(path, dec)) {
+      if (::access(path.c_str(), W_OK) != 0) {
+        block(code, trf("err.not_writable", path.string()), {}, path);
+      } else {
+        ok(code + ".ok", trf("preflight.dir_ok", path.string()));
+      }
+    } else if (fs::exists(path, dec)) {
+      block(code, trf("preflight.not_dir", path.string()), {}, path);
+    } else if (required) {
+      warn(code, trf("preflight.dir_missing", path.string()), {}, path);
+    }
+  };
+  check_dir(repo_metadata_dir(repo), "preflight.metadata_dir", true);
+  check_dir(repo_dir_path(repo), "preflight.repo_dir", false);
+  if (pol != nullptr && pol->unsigned_apk == "sign") {
+    check_dir(repo_unsigned_path(repo), "preflight.unsigned_dir", true);
+  }
+
+  // --- backups ------------------------------------------------------------
+  {
+    fs::path cache = default_cache_root() / "backups";
+    std::string err;
+    if (!ensure_dir(cache, &err)) {
+      block("preflight.cache", trf("preflight.cache", cache.string()));
+    } else {
+      ok("preflight.cache.ok", trf("preflight.cache_ok", cache.string()));
+    }
+  }
+
+  // --- required free space ------------------------------------------------
+  std::uint64_t need = 0;
+  if (in.apks != nullptr) {
+    for (const auto& a : *in.apks) need += a.size;
+  }
+  need = need + need / 2 + 8 * 1024 * 1024;
+  std::uint64_t avail = free_bytes(repo.base);
+  if (avail > 0 && avail < need) {
+    block("preflight.space", trf("preflight.space", human_size(avail), human_size(need)));
+  } else if (avail > 0) {
+    ok("preflight.space.ok", trf("preflight.space_ok", human_size(avail)));
+  }
+
+  // --- index layout -------------------------------------------------------
+  const fs::path index = repo_index_path(repo);
+  if (fs::exists(index)) {
+    std::error_code ec;
+    if (!fs::is_regular_file(index, ec)) {
+      block("preflight.index", trf("preflight.index_not_file", index.string()), {}, index);
+    }
+  }
+  return r;
+}
+
+PublishPlan build_plan(const PlanInput& in) {
+  PublishPlan plan;
+  const Repo& repo = in.repo;
+  if (in.apks == nullptr || in.apks->empty()) {
+    plan.ok = false;
+    plan.error = tr("publish.nothing");
+    return plan;
+  }
+  const Policy pol = in.policy ? *in.policy : Policy{};
+  fs::path repo_dir = repo_dir_path(repo);
+
+  std::map<std::string, std::string> names;
+  std::vector<std::string> unsigned_args;
+  for (const auto& a : *in.apks) {
+    if (!a.ok()) {
+      plan.ok = false;
+      plan.error = trf("publish.unreadable", a.path.filename().string(), a.error);
+      return plan;
+    }
+    std::string name = apk_canonical_name(a.package, a.version_code);
+    auto seen = names.find(name);
+    if (seen != names.end()) {
+      if (seen->second == a.sha256) continue;  // byte-identical copy
+      plan.ok = false;
+      plan.error = trf("publish.duplicate_target", name);
+      return plan;
+    }
+    names.emplace(name, a.sha256);
+    CopyOp op;
+    op.src = a.path;
+    op.appid = a.package;
+    op.version_code = a.version_code;
+    bool needs_sign = a.unsigned_apk();
+    if (needs_sign) {
+      if (pol.unsigned_apk != "sign") {
+        plan.ok = false;
+        plan.error = trf("publish.unsigned_blocked", a.path.filename().string());
+        return plan;
+      }
+      op.dst = repo_unsigned_path(repo) / name;
+      plan.signs_unsigned = true;
+      unsigned_args.push_back(a.package + ":" + std::to_string(a.version_code));
+    } else {
+      op.dst = repo_dir / name;
+    }
+    plan.copies.push_back(std::move(op));
+
+    if (in.state != nullptr && in.state->ok && in.state->exists) {
+      auto app = in.state->apps.find(a.package);
+      if (app != in.state->apps.end()) {
+        auto v = app->second.versions.find(a.version_code);
+        if (v != app->second.versions.end() && !v->second.sha256.empty() &&
+            !a.sha256.empty() && v->second.sha256 != a.sha256) {
+          plan.needs_replace = true;
+        }
+      }
+    }
+  }
+
+  if (plan.signs_unsigned) {
+    Command c;
+    c.argv = {"fdroid", "publish", "-e"};
+    for (const auto& arg : unsigned_args) c.argv.push_back(arg);
+    c.display = display_argv(c.argv);
+    plan.commands.push_back(std::move(c));
+  }
+
+  Command update;
+  update.argv = {"fdroid", "update"};
+  update.display = display_argv(update.argv);
+  update.destructive = false;
+  plan.commands.push_back(std::move(update));
+
+  if (in.metadata != nullptr) {
+    for (const auto& a : *in.apks) {
+      auto it = in.metadata->find(a.package);
+      if (it == in.metadata->end() || !it->second.exists) {
+        plan.create_metadata.push_back(a.package);
+      }
+    }
+    std::sort(plan.create_metadata.begin(), plan.create_metadata.end());
+    plan.create_metadata.erase(
+        std::unique(plan.create_metadata.begin(), plan.create_metadata.end()),
+        plan.create_metadata.end());
+  }
+  return plan;
+}
+
+ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apks,
+                        const Repo& repo, const FdroidConfig& conf,
+                        const std::function<void(std::string_view)>& sink) {
+  ExecResult out;
+  if (!plan.ok) {
+    out.all_ok = false;
+    out.error = plan.error;
+    return out;
+  }
+
+  RepoLock lock;
+  std::string lock_err;
+  if (!lock.acquire(repo.base, &lock_err)) {
+    out.all_ok = false;
+    out.error = lock_err;
+    return out;
+  }
+
+  fs::path repo_dir = repo_dir_path(repo);
+  std::string err;
+  if (!ensure_dir(repo_dir, &err)) {
+    out.all_ok = false;
+    out.error = err;
+    return out;
+  }
+
+  // Create missing metadata before touching repo/.  A failure here must not
+  // leave a half-published repository behind.
+  if (!plan.create_metadata.empty()) {
+    for (const auto& id : plan.create_metadata) {
+      const ApkInfo* source = nullptr;
+      long long newest = 0;
+      for (const auto& a : apks) {
+        if (a.package != id) continue;
+        if (source == nullptr || a.version_code > newest) {
+          source = &a;
+          newest = a.version_code;
+        }
+      }
+      std::string meta_err;
+      if (!write_metadata_skeleton(repo, id, source ? source->label : std::string{}, newest,
+                                   &meta_err)) {
+        out.all_ok = false;
+        out.error = meta_err;
+        return out;
+      }
+    }
+  }
+
+  Backup backup = make_backup(repo);
+  if (!backup.active) {
+    out.all_ok = false;
+    out.error = trf("publish.backup_failed", backup.dir.string());
+    return out;
+  }
+
+  // Copy the APKs, remembering what we created so a failed update can be
+  // rolled back.  Existing files are backed up because a replace overwrites
+  // them in place.
+  for (const auto& op : plan.copies) {
+    std::error_code ec;
+    fs::path dst = op.dst;
+    fs::create_directories(dst.parent_path(), ec);
+    if (ec) {
+      out.error = trf("err.mkdir", dst.parent_path().string(), ec.message());
+      out.all_ok = false;
+      rollback(backup, repo);
+      out.rolled_back = true;
+      return out;
+    }
+    if (fs::exists(dst, ec)) {
+      fs::path saved = backup.dir / "apks" / dst.filename();
+      fs::create_directories(saved.parent_path(), ec);
+      fs::copy_file(dst, saved, fs::copy_options::overwrite_existing, ec);
+      if (ec) {
+        out.error = trf("publish.backup_failed", saved.string());
+        out.all_ok = false;
+        rollback(backup, repo);
+        out.rolled_back = true;
+        return out;
+      }
+      backup.overwritten.emplace_back(saved, dst);
+    } else {
+      backup.created.push_back(dst);
+    }
+    std::string want = sha256_file(op.src);
+    if (!copy_file_verified(op.src, dst, want, &out.error)) {
+      out.all_ok = false;
+      rollback(backup, repo);
+      out.rolled_back = true;
+      return out;
+    }
+  }
+
+  // fdroid publish moves unsigned/<name> to repo/<name>.  Track that path so
+  // a later failure can remove the newly published file too.
+  if (plan.signs_unsigned) {
+    const fs::path unsigned_dir = repo_unsigned_path(repo);
+    for (const auto& op : plan.copies) {
+      std::error_code ec;
+      if (op.dst.parent_path().lexically_normal() != unsigned_dir.lexically_normal()) continue;
+      fs::path published = repo_dir / op.dst.filename();
+      if (!fs::exists(published, ec)) backup.created.push_back(published);
+    }
+  }
+
+  const fs::path base = repo.base;
+  for (const auto& cmd : plan.commands) {
+    if (sink) sink("$ " + (cmd.display.empty() ? display_argv(cmd.argv) : cmd.display) + "\n");
+    CommandResult res;
+    res.argv = cmd.argv;
+    auto run = run_stream(cmd.argv, base, sink, cmd.env);
+    res.exit_code = run.exit_code;
+    res.output = run.out;
+    if (!run.started) {
+      res.skipped = true;
+      res.exit_code = 127;
+    }
+    out.results.push_back(std::move(res));
+    if (out.results.back().exit_code != 0) {
+      out.all_ok = false;
+      out.error = trf("publish.command_failed", cmd.display.empty() ? display_argv(cmd.argv) : cmd.display,
+                      out.results.back().exit_code);
+      rollback(backup, repo);
+      out.rolled_back = true;
+      return out;
+    }
+  }
+
+  prune_backups(backup.dir.parent_path());
+  (void)conf;
+  return out;
+}
+
+std::vector<Issue> verify_publish(const Repo& repo, const std::vector<ApkInfo>& apks,
+                                  const FdroidConfig& conf, long long previous_timestamp) {
+  std::vector<Issue> r;
+  auto block = [&](std::string code, std::string msg, std::string detail = {}, fs::path f = {}) {
+    r.push_back(issue(Severity::Block, std::move(code), std::move(msg), std::move(detail), std::move(f)));
+  };
+  auto warn = [&](std::string code, std::string msg, std::string detail = {}, fs::path f = {}) {
+    r.push_back(issue(Severity::Warn, std::move(code), std::move(msg), std::move(detail), std::move(f)));
+  };
+
+  RepoState st = load_repo_state(repo);
+  if (!st.ok) {
+    block("verify.index", trf("verify.index_invalid", st.index_path.string()), st.error, st.index_path);
+    return r;
+  }
+  if (!st.exists) {
+    block("verify.index", tr("verify.index_missing"), {}, st.index_path);
+    return r;
+  }
+  if (st.timestamp <= previous_timestamp) {
+    warn("verify.timestamp", trf("verify.timestamp", st.timestamp, previous_timestamp));
+  } else {
+    r.push_back({Severity::Ok, "verify.timestamp.ok", trf("verify.timestamp_ok", st.timestamp), {},
+                 st.index_path});
+  }
+
+  fs::path repo_dir = repo_dir_path(repo);
+  fs::path jar = repo_dir / "index-v1.jar";
+  std::error_code ec;
+  if (!fs::exists(jar, ec)) {
+    warn("verify.jar", tr("verify.jar_missing"), {}, jar);
+  }
+
+  int verified = 0;
+  for (const auto& a : apks) {
+    auto app = st.apps.find(a.package);
+    if (app == st.apps.end()) {
+      block("verify.app", trf("verify.app_missing", a.package), {}, a.path);
+      continue;
+    }
+    auto ver = app->second.versions.find(a.version_code);
+    if (ver == app->second.versions.end()) {
+      block("verify.version", trf("verify.version_missing", a.package, a.version_code), {}, a.path);
+      continue;
+    }
+    const PublishedVersion& v = ver->second;
+    fs::path file = repo_dir / v.file_name;
+    if (v.file_name.empty() || !fs::exists(file, ec)) {
+      block("verify.file", trf("verify.file_missing", a.package, a.version_code, v.file_name), {}, file);
+      continue;
+    }
+    std::string digest = sha256_file(file);
+    if (!v.sha256.empty() && digest != v.sha256) {
+      block("verify.hash", trf("verify.hash", v.file_name, v.sha256, digest), {}, file);
+      continue;
+    }
+    if (v.size != 0) {
+      std::error_code szec;
+      auto actual = static_cast<std::uint64_t>(fs::file_size(file, szec));
+      if (!szec && actual != v.size) {
+        warn("verify.size", trf("verify.size", v.file_name, v.size, actual), {}, file);
+      }
+    }
+    if (v.signer.empty()) {
+      block("verify.signer", trf("verify.signer_missing", a.package, a.version_code), {}, file);
+      continue;
+    }
+    if (!a.signer.empty() && canonical_fingerprint(a.signer) != canonical_fingerprint(v.signer)) {
+      block("verify.signer",
+            trf("verify.signer_changed", a.package, short_fingerprint(a.signer),
+                short_fingerprint(v.signer)),
+            {}, file);
+      continue;
+    }
+    if (!a.version_name.empty() && !v.version_name.empty() && a.version_name != v.version_name) {
+      warn("verify.version_name",
+           trf("verify.version_name", a.package, a.version_name, v.version_name), {}, file);
+    }
+    ++verified;
+  }
+
+  if (verified > 0) {
+    r.push_back({Severity::Ok, "verify.ok", trf("verify.ok", verified), {}, st.index_path});
+  }
+
+  const std::string repo_url = conf.get("repo_url");
+  if (!repo_url.empty() && !st.address.empty() && st.address != repo_url) {
+    warn("verify.address", trf("verify.address_mismatch", st.address, repo_url));
+  }
+
+  if (!fs::exists(repo_dir / "index-v2.json", ec)) {
+    block("verify.index", trf("verify.index_missing_path", (repo_dir / "index-v2.json").string()));
+  } else if (fs::file_size(repo_dir / "index-v2.json", ec) < 32) {
+    block("verify.index", tr("verify.index_empty"));
+  }
+  return r;
+}
+
+}  // namespace frt

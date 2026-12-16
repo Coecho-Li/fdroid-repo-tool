@@ -1,0 +1,82 @@
+#pragma once
+
+#include <functional>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "diff.hpp"
+#include "model.hpp"
+
+namespace frt {
+
+struct PreflightInput {
+  Repo repo;
+  FdroidConfig conf;
+  const std::vector<ApkInfo>* apks = nullptr;
+  const Policy* policy = nullptr;
+};
+
+std::vector<Issue> run_preflight(const PreflightInput& in);
+
+struct PlanInput {
+  Repo repo;
+  const std::vector<ApkInfo>* apks = nullptr;
+  const RepoState* state = nullptr;
+  const std::map<std::string, MetadataInfo>* metadata = nullptr;
+  const Policy* policy = nullptr;
+};
+
+struct CopyOp {
+  fs::path src;
+  fs::path dst;
+  std::string appid;
+  long long version_code = 0;
+};
+
+struct PublishPlan {
+  bool ok = true;
+  std::string error;
+  std::vector<CopyOp> copies;
+  std::vector<Command> commands;
+  // apps whose metadata file should be created before fdroid update
+  std::vector<std::string> create_metadata;
+  bool needs_replace = false;
+  bool signs_unsigned = false;
+};
+
+PublishPlan build_plan(const PlanInput& in);
+
+struct ExecResult {
+  std::vector<CommandResult> results;
+  bool all_ok = true;
+  bool rolled_back = false;
+  std::string error;
+};
+
+ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apks,
+                        const Repo& repo, const FdroidConfig& conf,
+                        const std::function<void(std::string_view)>& sink);
+
+std::vector<Issue> verify_publish(const Repo& repo, const std::vector<ApkInfo>& apks,
+                                  const FdroidConfig& conf, long long previous_timestamp);
+
+// A process-wide lock for a repository working directory.  fdroid update does
+// not lock, so two concurrent publishes would race on repo/ and the index.
+class RepoLock {
+ public:
+  RepoLock() = default;
+  ~RepoLock();
+  RepoLock(const RepoLock&) = delete;
+  RepoLock& operator=(const RepoLock&) = delete;
+  bool acquire(const fs::path& base, std::string* error);
+  bool held() const { return fd_ >= 0; }
+
+ private:
+  int fd_ = -1;
+  fs::path path_;
+};
+
+fs::path default_cache_root();
+
+}  // namespace frt

@@ -1,0 +1,40 @@
+# fdroid-repo-tool configuration
+version = 1
+default_repo = "spark"
+
+[paths]
+# Directory that receives signed APKs from the build pipeline.
+artifacts = "~/下载/spark-dev-artifacts"
+scan_depth = 3
+
+[policy]
+# error | warn | ignore
+metadata = "error"
+metadata_fields = "warn"
+signature = "error"
+unsigned_apk = "error"
+signer_mismatch = "error"
+downgrade = "error"
+duplicate = "error"
+debuggable = "error"
+file_name = "warn"
+target_sdk = "warn"
+metadata_build = "warn"
+allow_replace = false
+create_metadata = false
+
+[ui]
+detail = "normal"
+unchanged_fold = 15
+language = "auto"
+show_unchanged = true
+
+[[repo]]
+name = "spark"
+# fdroidserver working directory: contains config.yml, metadata/, repo/
+base = "~/Projects/spark-fdroid"
+config = "config.yml"
+metadata = "metadata"
+repo_dir = "repo"
+unsigned_dir = "unsigned"
+index = "repo/index-v2.json"

@@ -1,0 +1,9 @@
+fdroid-repo-tool (0.1.0) trixie; urgency=medium
+
+  * Initial release: scan and validate APK artifacts, preview the
+    index-v2.json diff, run fdroidserver preflight checks, publish through
+    fdroid update with backups and rollback, and verify the published index.
+  * FTXUI interface, batch scan/check/release/verify commands, and a local
+    web UI that creates and edits metadata before publishing.
+
+ -- Jianyin Li <lixiaotumail@163.com>  Wed, 16 Dec 2026 12:00:00 +0800

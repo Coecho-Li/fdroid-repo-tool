@@ -1,0 +1,17 @@
+build/
+build-*/
+dist/
+obj-*/
+.test/
+*.deb
+*.tar.gz
+*.tmp
+*.log
+CPackConfig.cmake
+CPackSourceConfig.cmake
+debian/.debhelper/
+debian/debhelper-build-stamp
+debian/files
+debian/fdroid-repo-tool/
+debian/*.debhelper
+debian/*.substvars
