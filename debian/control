@@ -9,7 +9,7 @@ Rules-Requires-Root: no
 
 Package: fdroid-repo-tool
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, fdroidserver, apksigner, python3, python3-yaml, python3-androguard, default-jdk-headless
+Depends: ${shlibs:Depends}, ${misc:Depends}, fdroidserver, apksigner, python3, python3-yaml, androguard, default-jdk-headless
 Description: F-Droid repository release gate with TUI and web UI
  Scan APK artifacts, validate them against metadata and the published index,
  preview the fdroidserver index diff, publish through fdroid update, and

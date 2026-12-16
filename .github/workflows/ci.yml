@@ -63,9 +63,44 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # A wrong package name in Depends only shows up on the user's machine, so
+  # resolve the real package in both target distributions on both
+  # architectures before anything is published.
+  depcheck:
+    name: Dependency check ${{ matrix.distro }} / ${{ matrix.arch }}
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch:
+          - amd64
+          - arm64
+        distro:
+          - debian:trixie
+          - ubuntu:resolute
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Download ${{ matrix.arch }} package
+        uses: actions/download-artifact@v4
+        with:
+          name: dist-${{ matrix.arch }}
+          path: dist
+
+      - name: Resolve dependencies on ${{ matrix.distro }}
+        run: |
+          docker run --rm -v "$PWD/dist:/dist:ro" "${{ matrix.distro }}" bash -ec '
+            apt-get update
+            apt-get install -y --no-install-recommends --dry-run /dist/*.deb
+          '
+
   assemble:
     name: Assemble release files
-    needs: build
+    needs: [build, depcheck]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -117,6 +152,6 @@ jobs:
           files: |
             dist/*.deb
             dist/*.tar
-            dist/*all.tar.gz
+            dist/*_apt-repo.tar.gz
             dist/fdroid-repo-tool-*-linux-*
             dist/sha256sums.txt

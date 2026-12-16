@@ -1,3 +1,15 @@
+fdroid-repo-tool (0.1.1) trixie; urgency=medium
+
+  * Fix the runtime dependency on androguard.  Both Debian trixie and
+    Ubuntu 26.04 ship it as "androguard"; the old "python3-androguard"
+    dependency made the package uninstallable on both.
+  * CI now resolves the package dependencies against debian:trixie and
+    ubuntu:resolute before publishing, so a wrong package name fails the
+    build instead of the user's apt install.
+  * Name the import bundle ..._apt-repo.tar.gz.
+
+ -- Jianyin Li <lixiaotumail@163.com>  Wed, 16 Dec 2026 14:00:00 +0800
+
 fdroid-repo-tool (0.1.0) trixie; urgency=medium
 
   * Initial release: scan and validate APK artifacts, preview the

@@ -2,8 +2,8 @@
 # Assemble the bundles used to import the release into a repository.
 # Both contain every .deb plus the matching source package (.dsc and source
 # tar) and the per-architecture .buildinfo files:
-#   - fdroid-repo-tool-<version>-repo.tar     uncompressed
-#   - fdroid-repo-tool_<version>_all.tar.gz   compressed, with SHA256SUMS
+#   - fdroid-repo-tool-<version>-repo.tar       uncompressed
+#   - fdroid-repo-tool_<version>_apt-repo.tar.gz  compressed, with SHA256SUMS
 # Raw binaries and the bundles themselves are kept outside and checksummed.
 #
 # Usage: scripts/make-repo-tar.sh [incoming-dir] [dist-dir]
@@ -48,7 +48,7 @@ cp README.md LICENSE "$ALL_STAGE"/
   find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\n' \
     | sort | xargs -r sha256sum > SHA256SUMS
 )
-ALL_TAR="$DIST/fdroid-repo-tool_${VERSION}_all.tar.gz"
+ALL_TAR="$DIST/fdroid-repo-tool_${VERSION}_apt-repo.tar.gz"
 case "$ALL_TAR" in
   /*) ;;
   *) ALL_TAR="$(pwd)/$ALL_TAR" ;;
@@ -68,5 +68,5 @@ done
 sha256sum "${files[@]}" > sha256sums.txt
 
 echo "==> repo tar: $TARBALL"
-echo "==> all tar:  $ALL_TAR"
+echo "==> apt-repo tar: $ALL_TAR"
 ls -lh

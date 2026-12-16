@@ -1,6 +1,6 @@
 # fdroid-repo-tool
 
-版本：**0.1.0**
+版本：**0.1.1**
 
 F-Droid 仓库的**发布前置闸门**：扫描 APK 产物目录 → 校验 APK 与 `metadata/` → 预检 fdroidserver 工作目录 → 预览 `index-v2.json` 变更 → 确认 → 执行 `fdroid update` → 发布后回读索引核对。
 
@@ -71,11 +71,11 @@ verify：回读 index-v2.json，核对文件、SHA-256、签名者、versionName
 
 依赖：C++20 编译器、CMake ≥ 3.16、`fdroidserver`、`apksigner`、`python3` + PyYAML + androguard、JDK。
 
-Debian trixie：
+Debian trixie / Ubuntu 26.04（`androguard` 在两边同名，同一个 deb 可直接安装）：
 
 ```bash
 sudo apt install build-essential cmake libftxui-dev fdroidserver apksigner \
-                 python3-yaml python3-androguard default-jdk-headless
+                 python3-yaml androguard default-jdk-headless
 cmake -S . -B build
 cmake --build build -j
 ```
@@ -86,6 +86,8 @@ cmake --build build -j
 sudo cmake --install build
 cmake --build build --target package   # 生成 .deb
 ```
+
+CI 在 `debian:trixie` 里为 amd64/arm64 各构建一次，然后在 `debian:trixie` 和 `ubuntu:resolute` 容器里用 `apt-get install --dry-run` 解析同一份 deb 的依赖；依赖解析不过就不会发布。导入仓库用的合集是 `fdroid-repo-tool_<版本>_apt-repo.tar.gz`，Debian 与 Ubuntu 共用，不需要按发行版分开发包。
 
 ## 4. 配置
 
