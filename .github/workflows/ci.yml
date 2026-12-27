@@ -23,10 +23,9 @@ jobs:
       matrix:
         include:
           # Build each architecture on its native runner instead of emulating
-          # arm64 with QEMU, which dominated the wall clock.  One shared
-          # package set is generated and validated on both supported release
-          # distributions; the release bundles are byte-identical so reprepro
-          # can share the pool between trixie and resolute.
+          # arm64 with QEMU, which dominated the wall clock.  Packages are
+          # built once in debian:trixie and validated on both trixie and
+          # ubuntu:resolute; a single repository-import tarball is published.
           - arch: amd64
             runner: ubuntu-latest
           - arch: arm64
@@ -118,10 +117,9 @@ jobs:
           path: incoming
           merge-multiple: true
 
-      - name: Make the repo-import tarballs and checksums
+      - name: Make the repo-import tarball and checksums
         run: |
           bash scripts/make-repo-tar.sh incoming dist apt-repo
-          bash scripts/make-repo-tar.sh incoming dist ubuntu-resolute-repo
           (cd dist && sha256sum ./*.tar.gz > sha256sums.txt)
 
       - name: Show artifacts

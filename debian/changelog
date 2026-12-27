@@ -1,3 +1,11 @@
+fdroid-repo-tool (0.2.6) trixie; urgency=medium
+
+  * Publish a single repository-import tarball built once in debian:trixie
+    and dependency-checked on both debian:trixie and ubuntu:resolute.
+    Remove the per-distribution tarballs to keep one shared reprepro pool.
+
+ -- Jianyin Li <lixiaotumail@163.com>  Sun, 27 Dec 2026 16:20:00 +0800
+
 fdroid-repo-tool (0.2.5) trixie; urgency=medium
 
   * Use one shared package set for both repository-import tarballs so
