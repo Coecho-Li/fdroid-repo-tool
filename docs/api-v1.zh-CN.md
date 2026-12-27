@@ -145,7 +145,7 @@ max_upload_files = 64        # 单次上传的文件数量上限
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {
