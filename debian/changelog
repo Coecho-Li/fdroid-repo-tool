@@ -1,3 +1,13 @@
+fdroid-repo-tool (0.2.9) trixie; urgency=medium
+
+  * Support both androguard 4.x (androguard.core.axml) and 3.x
+    (androguard.core.bytecodes.axml) when parsing binary XML icons.
+  * Suppress androguard/loguru debug noise from the icon helper.
+  * Update Maintainer, Copyright, CPack vendor/contact and repository URLs
+    to Coecho-Li.
+
+ -- Coecho-Li <lixiaotumail@163.com>  Sun, 27 Dec 2026 17:55:00 +0800
+
 fdroid-repo-tool (0.2.8) trixie; urgency=medium
 
   * Support adaptive icons and VectorDrawable XML launcher icons by

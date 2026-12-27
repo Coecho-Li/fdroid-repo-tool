@@ -1,6 +1,6 @@
 # fdroid-repo-tool
 
-版本：**0.2.8**
+版本：**0.2.9**
 
 F-Droid 仓库的**发布前置闸门**：扫描 APK 产物目录 → 校验 APK 与 `metadata/` → 预检 fdroidserver 工作目录 → 预览 `index-v2.json` 变更 → 确认 → 按需生成 metadata 骨架/图标 → 执行 `fdroid update` → 发布后回读索引核对。
 

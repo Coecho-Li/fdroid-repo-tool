@@ -1,10 +1,10 @@
 Source: fdroid-repo-tool
 Section: utils
 Priority: optional
-Maintainer: Jianyin Li <lixiaotumail@163.com>
+Maintainer: Coecho-Li <lixiaotumail@163.com>
 Build-Depends: debhelper-compat (= 13), cmake, libftxui-dev, libtomlplusplus-dev, python3-yaml, dpkg-dev, file, xz-utils
 Standards-Version: 4.6.2
-Homepage: https://github.com/Jianyin-Li/fdroid-repo-tool
+Homepage: https://github.com/Coecho-Li/fdroid-repo-tool
 Rules-Requires-Root: no
 
 Package: fdroid-repo-tool

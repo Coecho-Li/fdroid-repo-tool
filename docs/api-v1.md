@@ -166,7 +166,7 @@ is omitted when empty. Status codes:
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {
