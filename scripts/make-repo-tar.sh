@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Assemble the bundles used to import the release into a repository.
-# Both contain every .deb plus the matching source package (.dsc and source
-# tar) and the per-architecture .buildinfo files:
-#   - fdroid-repo-tool-<version>-repo.tar       uncompressed
-#   - fdroid-repo-tool_<version>_apt-repo.tar.gz  compressed, with SHA256SUMS
-# Raw binaries and the bundles themselves are kept outside and checksummed.
+# Assemble a compressed repository-import bundle for one distribution:
+#   fdroid-repo-tool_<version>_<suffix>.tar.gz
+# Each bundle contains all .deb files (both architectures), the matching source
+# package (.dsc + source tar), per-architecture .buildinfo files, README.md,
+# LICENSE and an internal SHA256SUMS file.
 #
-# Usage: scripts/make-repo-tar.sh [incoming-dir] [dist-dir]
+# Usage: scripts/make-repo-tar.sh [incoming-dir] [dist-dir] [suffix]
+#   suffix defaults to "apt-repo" (e.g. "ubuntu-resolute-repo")
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -15,6 +15,7 @@ VERSION=$(sed -n 's/^project(fdroid-repo-tool VERSION \([0-9.]*\).*/\1/p' CMakeL
 [ -n "$VERSION" ] || { echo "cannot parse project version from CMakeLists.txt" >&2; exit 1; }
 SRC=${1:-incoming}
 DIST=${2:-dist}
+SUFFIX=${3:-apt-repo}
 
 shopt -s nullglob
 debs=("$SRC"/*.deb)
@@ -26,47 +27,23 @@ buildinfos=("$SRC"/*.buildinfo)
 [ ${#sources[@]} -gt 0 ] || { echo "no source tar in $SRC" >&2; exit 1; }
 [ ${#buildinfos[@]} -gt 0 ] || { echo "no .buildinfo in $SRC" >&2; exit 1; }
 
-rm -rf "$DIST"
-mkdir -p "$DIST"
-REPO_STAGE=$(mktemp -d)
-trap 'rm -rf "$REPO_STAGE"' EXIT
-
-cp "${debs[@]}" "${dscs[@]}" "${sources[@]}" "${buildinfos[@]}" "$REPO_STAGE"/
-TARBALL="$DIST/fdroid-repo-tool-$VERSION-repo.tar"
-case "$TARBALL" in
-  /*) ;;
-  *) TARBALL="$(pwd)/$TARBALL" ;;
-esac
-( cd "$REPO_STAGE" && tar -cf "$TARBALL" ./* )
-
-ALL_STAGE=$(mktemp -d)
-trap 'rm -rf "$REPO_STAGE" "$ALL_STAGE"' EXIT
-cp "${debs[@]}" "${dscs[@]}" "${sources[@]}" "${buildinfos[@]}" "$ALL_STAGE"/
-cp README.md LICENSE "$ALL_STAGE"/
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+cp "${debs[@]}" "${dscs[@]}" "${sources[@]}" "${buildinfos[@]}" "$STAGE"/
+cp README.md LICENSE "$STAGE"/
 (
-  cd "$ALL_STAGE"
+  cd "$STAGE"
   find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%P\n' \
     | sort | xargs -r sha256sum > SHA256SUMS
 )
-ALL_TAR="$DIST/fdroid-repo-tool_${VERSION}_apt-repo.tar.gz"
-case "$ALL_TAR" in
+
+mkdir -p "$DIST"
+OUT="$DIST/fdroid-repo-tool_${VERSION}_${SUFFIX}.tar.gz"
+case "$OUT" in
   /*) ;;
-  *) ALL_TAR="$(pwd)/$ALL_TAR" ;;
+  *) OUT="$(pwd)/$OUT" ;;
 esac
-( cd "$ALL_STAGE" && tar -czf "$ALL_TAR" ./* )
+( cd "$STAGE" && tar -czf "$OUT" ./* )
 
-cp "${debs[@]}" "$DIST"/
-for f in "$SRC"/fdroid-repo-tool-*-linux-* "$SRC"/fdroid-repo-client-*-linux-*; do
-  [ -f "$f" ] && cp "$f" "$DIST"/
-done
-
-cd "$DIST"
-files=(./*.deb ./*.tar ./*.tar.gz)
-for f in ./fdroid-repo-tool-*-linux-* ./fdroid-repo-client-*-linux-*; do
-  [ -f "$f" ] && files+=("$f")
-done
-sha256sum "${files[@]}" > sha256sums.txt
-
-echo "==> repo tar: $TARBALL"
-echo "==> apt-repo tar: $ALL_TAR"
-ls -lh
+echo "==> repo tar: $OUT"
+ls -lh "$OUT"

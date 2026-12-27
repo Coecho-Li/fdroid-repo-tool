@@ -16,38 +16,51 @@ concurrency:
 
 jobs:
   build:
-    name: Build ${{ matrix.arch }}
+    name: Build ${{ matrix.label }} / ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # Build each architecture on its native runner instead of emulating
-          # arm64 with QEMU, which dominated the wall clock.
+          # arm64 with QEMU, which dominated the wall clock.  Produce a
+          # separate package set for Debian trixie and Ubuntu resolute.
           - arch: amd64
             runner: ubuntu-latest
+            distro: debian:trixie
+            label: apt
+            source: --source
           - arch: arm64
             runner: ubuntu-24.04-arm
+            distro: debian:trixie
+            label: apt
+            source: ""
+          - arch: amd64
+            runner: ubuntu-latest
+            distro: ubuntu:resolute
+            label: ubuntu-resolute
+            source: --source
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            distro: ubuntu:resolute
+            label: ubuntu-resolute
+            source: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build, test and package in debian:trixie
+      - name: Build, test and package in ${{ matrix.distro }}
         run: |
           docker run --rm \
             -v "$PWD:/work" -w /work \
             -e DEBIAN_FRONTEND=noninteractive \
-            debian:trixie bash -c '
+            ${{ matrix.distro }} bash -c '
               set -e
               apt-get update
               apt-get install -y --no-install-recommends \
                 build-essential cmake libftxui-dev libtomlplusplus-dev \
                 dpkg-dev debhelper fakeroot file xz-utils python3-yaml python3-pil
-              if [ "${{ matrix.arch }}" = "amd64" ]; then
-                bash scripts/make-release.sh --source dist
-              else
-                bash scripts/make-release.sh dist
-              fi
+              bash scripts/make-release.sh ${{ matrix.source }} dist
               find . -maxdepth 1 -name "obj-*" -type d \
                 -exec ctest --test-dir {} --output-on-failure \;
             '
@@ -55,40 +68,55 @@ jobs:
       - name: Fix workspace ownership
         run: sudo chown -R "$(id -u):$(id -g)" . || true
 
-      - name: Upload ${{ matrix.arch }} artifacts
+      - name: Upload ${{ matrix.label }} / ${{ matrix.arch }} artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: dist-${{ matrix.arch }}
+          name: dist-${{ matrix.label }}-${{ matrix.arch }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14
 
   # A wrong package name in Depends only shows up on the user's machine, so
-  # resolve the real package in both target distributions on both
-  # architectures before anything is published.
+  # resolve the real package in the target distributions before anything is
+  # published.  The trixie package set is also checked on Ubuntu resolute;
+  # the Ubuntu resolute package set is checked on Ubuntu resolute.
   depcheck:
-    name: Dependency check ${{ matrix.distro }} / ${{ matrix.arch }}
+    name: Dependency check ${{ matrix.pkg }} on ${{ matrix.distro }} / ${{ matrix.arch }}
     needs: build
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
-        arch:
-          - amd64
-          - arm64
-        distro:
-          - debian:trixie
-          - ubuntu:resolute
         include:
-          - arch: amd64
+          - pkg: apt
+            distro: debian:trixie
+            arch: amd64
             runner: ubuntu-latest
-          - arch: arm64
+          - pkg: apt
+            distro: debian:trixie
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - pkg: apt
+            distro: ubuntu:resolute
+            arch: amd64
+            runner: ubuntu-latest
+          - pkg: apt
+            distro: ubuntu:resolute
+            arch: arm64
+            runner: ubuntu-24.04-arm
+          - pkg: ubuntu-resolute
+            distro: ubuntu:resolute
+            arch: amd64
+            runner: ubuntu-latest
+          - pkg: ubuntu-resolute
+            distro: ubuntu:resolute
+            arch: arm64
             runner: ubuntu-24.04-arm
     steps:
-      - name: Download ${{ matrix.arch }} package
+      - name: Download ${{ matrix.pkg }} / ${{ matrix.arch }} package
         uses: actions/download-artifact@v4
         with:
-          name: dist-${{ matrix.arch }}
+          name: dist-${{ matrix.pkg }}-${{ matrix.arch }}
           path: dist
 
       - name: Resolve dependencies on ${{ matrix.distro }}
@@ -106,15 +134,25 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download all architecture artifacts
+      - name: Download Debian trixie artifacts
         uses: actions/download-artifact@v4
         with:
-          pattern: dist-*
-          path: incoming
+          pattern: dist-apt-*
+          path: incoming-apt
           merge-multiple: true
 
-      - name: Make the repo-import tar and checksums
-        run: bash scripts/make-repo-tar.sh incoming dist
+      - name: Download Ubuntu resolute artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-ubuntu-resolute-*
+          path: incoming-ubuntu-resolute
+          merge-multiple: true
+
+      - name: Make the repo-import tarballs and checksums
+        run: |
+          bash scripts/make-repo-tar.sh incoming-apt dist apt-repo
+          bash scripts/make-repo-tar.sh incoming-ubuntu-resolute dist ubuntu-resolute-repo
+          (cd dist && sha256sum ./*.tar.gz > sha256sums.txt)
 
       - name: Show artifacts
         run: ls -lh dist
@@ -150,9 +188,5 @@ jobs:
           name: fdroid-repo-tool ${{ github.ref_name }}
           generate_release_notes: true
           files: |
-            dist/*.deb
-            dist/*.tar
-            dist/*_apt-repo.tar.gz
-            dist/fdroid-repo-tool-*-linux-*
-            dist/fdroid-repo-client-*-linux-*
+            dist/*.tar.gz
             dist/sha256sums.txt
