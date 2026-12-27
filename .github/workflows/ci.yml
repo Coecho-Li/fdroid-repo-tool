@@ -44,7 +44,7 @@ jobs:
               apt-get update
               apt-get install -y --no-install-recommends \
                 build-essential cmake libftxui-dev libtomlplusplus-dev \
-                dpkg-dev debhelper fakeroot file xz-utils python3-yaml python3-pil
+                dpkg-dev debhelper fakeroot file xz-utils python3-yaml python3-pil python3-cairosvg
               if [ "${{ matrix.arch }}" = "amd64" ]; then
                 bash scripts/make-release.sh --source dist
               else

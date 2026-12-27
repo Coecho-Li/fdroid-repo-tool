@@ -29,5 +29,7 @@ struct IconOutcome {
 std::vector<IconOutcome> extract_apk_icons(const std::vector<IconRequest>& requests);
 
 bool python_pil_ready(std::string* detail = nullptr);
+// Optional dependency used to rasterize adaptive/VectorDrawable icons.
+bool python_cairosvg_ready(std::string* detail = nullptr);
 
 }  // namespace frt

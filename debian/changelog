@@ -1,3 +1,13 @@
+fdroid-repo-tool (0.2.8) trixie; urgency=medium
+
+  * Support adaptive icons and VectorDrawable XML launcher icons by
+    rasterizing them with CairoSVG (optional recommended dependency
+    python3-cairosvg, installed by default).
+  * Parse adaptive-icon layers, vector paths, shapes and color resources;
+    never emit a background-only icon when CairoSVG is missing.
+
+ -- Jianyin Li <lixiaotumail@163.com>  Sun, 27 Dec 2026 17:15:00 +0800
+
 fdroid-repo-tool (0.2.7) trixie; urgency=medium
 
   * Detect byte-identical repository APKs under any filename (not only
