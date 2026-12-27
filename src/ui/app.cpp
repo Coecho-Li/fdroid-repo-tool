@@ -243,19 +243,42 @@ Element issues_panel(const std::vector<Issue>& issues, int& cursor, int& offset,
   std::vector<Element> rows;
   const int total = static_cast<int>(issues.size());
   if (total == 0) return vbox({text(tr("common.none")) | dim}) | flex;
+  if (height <= 0) height = 1;
+  auto line_count = [](const Issue& is) {
+    int n = 1;
+    if (!is.detail.empty() && is.detail != is.msg) ++n;
+    if (!issue_suggestion(is).empty()) ++n;
+    return n;
+  };
   cursor = std::clamp(cursor, 0, total - 1);
   if (cursor < offset) offset = cursor;
-  if (height > 0 && cursor >= offset + height) offset = cursor - height + 1;
   if (offset < 0) offset = 0;
-  for (int i = offset; i < total && static_cast<int>(rows.size()) < height; ++i) {
+  // Keep the cursor issue in view even when issues show detail/suggestion
+  // lines (each issue may occupy more than one terminal row).
+  int cursor_lines = 0;
+  for (int i = offset; i <= cursor; ++i) cursor_lines += line_count(issues[i]);
+  while (offset < cursor && cursor_lines > height) {
+    cursor_lines -= line_count(issues[offset]);
+    ++offset;
+  }
+  int used = 0;
+  for (int i = offset; i < total; ++i) {
     const Issue& is = issues[i];
+    const int n = line_count(is);
+    if (used + n > height) break;
     std::string tag = "[" + severity_tag(is.sev, current_language()) + "]";
     Element line = hbox({text(tag) | color(severity_color(is.sev)), text(" "), text(is.msg)});
     if (!is.detail.empty() && is.detail != is.msg) {
       line = vbox({line, text("      " + is.detail) | dim});
     }
+    const std::string hint = issue_suggestion(is);
+    if (!hint.empty()) {
+      Element hint_line = text("      " + trf("issue.suggestion", hint)) | color(Color::Cyan);
+      line = vbox({line, hint_line});
+    }
     if (i == cursor) line = line | inverted;
     rows.push_back(line);
+    used += n;
   }
   return vbox(std::move(rows)) | flex;
 }
@@ -442,6 +465,7 @@ Element dialog(App& a) {
                            a.repo ? a.repo->name : std::string{})));
   if (a.block_count() > 0) {
     lines.push_back(text(tr("ui.need_fix")) | color(Color::Red));
+    lines.push_back(text(tr("ui.need_fix_detail")) | dim);
   } else {
     PlanInput pi;
     pi.repo = *a.repo;

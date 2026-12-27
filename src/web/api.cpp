@@ -240,6 +240,7 @@ Json issue_json(const Issue& issue) {
   o["message"] = Json::make_string(issue.msg);
   o["detail"] = Json::make_string(issue.detail);
   o["file"] = Json::make_string(issue.file.string());
+  o["suggestion"] = Json::make_string(issue_suggestion(issue));
   return o;
 }
 

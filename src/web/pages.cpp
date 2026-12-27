@@ -2,6 +2,7 @@
 
 #include <sstream>
 
+#include "checks.hpp"
 #include "diff.hpp"
 #include "i18n.hpp"
 #include "web/http.hpp"
@@ -62,6 +63,7 @@ ul.issues{list-style:none;padding:0;margin:0}
 ul.issues li{padding:.3rem 0;border-bottom:1px solid var(--line)}
 ul.issues li:last-child{border-bottom:none}
 ul.issues .detail{color:var(--mut);font-size:.9rem;margin-left:1.1rem}
+ul.issues .hint{color:var(--accent);font-size:.9rem;margin-left:1.1rem}
 pre.log{background:var(--code);padding:.8rem;border-radius:8px;overflow:auto;
 max-height:65vh;white-space:pre-wrap;word-break:break-word}
 pre.diff{background:var(--code);padding:.8rem;border-radius:8px;overflow:auto;
@@ -99,6 +101,10 @@ string issues_html(const vector<Issue>& issues, bool include_ok) {
        << "</span> " << html_escape(i.msg);
     if (!i.detail.empty() && i.detail != i.msg) {
       os << "<div class=\"detail\">" << html_escape(i.detail) << "</div>";
+    }
+    const std::string hint = issue_suggestion(i);
+    if (!hint.empty()) {
+      os << "<div class=\"hint\">" << html_escape(trf("issue.suggestion", hint)) << "</div>";
     }
     os << "</li>";
   }

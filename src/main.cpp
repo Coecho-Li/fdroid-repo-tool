@@ -97,6 +97,8 @@ void print_issue(const Issue& i) {
   const char* tag = i.sev == Severity::Block ? "ERROR" : (i.sev == Severity::Warn ? "WARN " : "OK   ");
   std::cout << "  [" << tag << "] " << i.msg << "\n";
   if (!i.detail.empty() && i.detail != i.msg) std::cout << "          " << i.detail << "\n";
+  const std::string hint = issue_suggestion(i);
+  if (!hint.empty()) std::cout << "          " << trf("issue.suggestion", hint) << "\n";
 }
 
 void print_issues(const std::vector<Issue>& issues, bool show_ok = false) {

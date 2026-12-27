@@ -1,6 +1,6 @@
 # fdroid-repo-tool
 
-版本：**0.2.1**
+版本：**0.2.2**
 
 F-Droid 仓库的**发布前置闸门**：扫描 APK 产物目录 → 校验 APK 与 `metadata/` → 预检 fdroidserver 工作目录 → 预览 `index-v2.json` 变更 → 确认 → 按需生成 metadata 骨架/图标 → 执行 `fdroid update` → 发布后回读索引核对。
 
@@ -64,6 +64,7 @@ verify：回读 index-v2.json、entry.json、entry.jar、diff 与图标，核对
 
 关键安全点：
 
+- **阻塞项附修复建议**：CLI、TUI 的“检查/预检”标签、Web 页面和 `/api/v1` 的 issue 对象都会为阻塞项显示可执行的修复建议（例如如何签名 APK、补 metadata、修正 keystore 或 repo_url）。
 - **默认不写仓库**：`scan` / `check` / `verify` 和 TUI 的前四个标签页只读取仓库；只会在 `~/.cache/fdroid-repo-tool/` 写 APK 扫描缓存。
 - 发布前把 `index-v2.json`、`index-v1.json`、`index-v1.jar`、`index.jar`、`index.xml`、`index.html`、`index.css`、`index.png`、`*.asc`、`entry.json`、`entry.jar`、`index_unsigned.jar` 以及 `repo/diff/` 备份到缓存目录；任一步失败（包括发布后校验失败）就恢复索引和 diff，并删除本次新增的 APK、metadata 骨架与图标（替换过的 APK 也会还原）。
 - 仓库目录使用 `flock` 排他锁，避免两个发布进程同时改 `repo/`。

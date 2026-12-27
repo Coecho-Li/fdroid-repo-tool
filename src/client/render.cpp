@@ -98,6 +98,10 @@ void print_issues(const Json& list, std::ostream& out) {
     out << "\n";
     const std::string detail = jstr(issue, "detail");
     if (!detail.empty()) out << "        " << detail << "\n";
+    const std::string suggestion = jstr(issue, "suggestion");
+    if (!suggestion.empty()) {
+      out << "        " << ctrf("c.preview.suggestion", suggestion) << "\n";
+    }
   }
 }
 

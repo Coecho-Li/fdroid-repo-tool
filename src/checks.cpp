@@ -94,6 +94,73 @@ bool has_blocking(const std::vector<Issue>& issues) {
   return count_issues(issues, Severity::Block) > 0;
 }
 
+std::string issue_suggestion(const Issue& issue) {
+  if (issue.sev != Severity::Block) return {};
+  const std::string& c = issue.code;
+  static const std::map<std::string, const char*> kHints = {
+      {"apk.unreadable", "hint.apk.unreadable"},
+      {"apk.id", "hint.apk.id"},
+      {"apk.appid", "hint.apk.appid"},
+      {"apk.file_name", "hint.apk.file_name"},
+      {"apk.unsigned", "hint.apk.unsigned"},
+      {"apk.signature", "hint.apk.signature"},
+      {"apk.duplicate", "hint.apk.duplicate"},
+      {"apk.downgrade", "hint.apk.downgrade"},
+      {"apk.debuggable", "hint.apk.debuggable"},
+      {"apk.signer_mismatch", "hint.apk.signer_mismatch"},
+      {"apk.target_sdk", "hint.apk.target_sdk"},
+      {"apk.no_target_sdk", "hint.apk.target_sdk"},
+      {"apk.sdk_order", "hint.apk.target_sdk"},
+      {"meta.missing", "hint.meta.missing"},
+      {"meta.invalid", "hint.meta.invalid"},
+      {"meta.fields", "hint.meta.fields"},
+      {"meta.build_disabled", "hint.meta.build_disabled"},
+      {"meta.build_missing", "hint.meta.build_missing"},
+      {"meta.build_missing_sign", "hint.meta.build_missing_sign"},
+      {"preflight.base", "hint.preflight.base"},
+      {"preflight.tool", "hint.preflight.tool"},
+      {"preflight.pyyaml", "hint.preflight.pyyaml"},
+      {"preflight.config", "hint.preflight.config"},
+      {"preflight.repo_url", "hint.preflight.repo_url"},
+      {"preflight.keyalias", "hint.preflight.keyalias"},
+      {"preflight.keystorepass", "hint.preflight.keystorepass"},
+      {"preflight.keystore", "hint.preflight.keystore"},
+      {"preflight.cache", "hint.preflight.cache"},
+      {"preflight.space", "hint.preflight.space"},
+      {"preflight.index", "hint.preflight.index"},
+      {"verify.index", "hint.verify.index"},
+      {"verify.entry_missing", "hint.verify.entry"},
+      {"verify.entry_invalid", "hint.verify.entry"},
+      {"verify.entry_index_missing", "hint.verify.entry"},
+      {"verify.entry_index_file_missing", "hint.verify.entry"},
+      {"verify.entry_index_hash", "hint.verify.entry"},
+      {"verify.entry_index_size", "hint.verify.entry"},
+      {"verify.entry_jar_missing", "hint.verify.entry"},
+      {"verify.entry_jar_invalid", "hint.verify.entry"},
+      {"verify.entry_jar_unsigned", "hint.verify.entry"},
+      {"verify.entry_jar_mismatch", "hint.verify.entry"},
+      {"verify.diff_missing", "hint.verify.diff"},
+      {"verify.diff_hash", "hint.verify.diff"},
+      {"verify.app", "hint.verify.app"},
+      {"verify.version", "hint.verify.app"},
+      {"verify.file", "hint.verify.file"},
+      {"verify.hash", "hint.verify.hash"},
+      {"verify.size", "hint.verify.hash"},
+      {"verify.signer", "hint.verify.signer"},
+      {"verify.icon_file_missing", "hint.verify.icon"},
+      {"verify.icon_hash", "hint.verify.icon"},
+  };
+  auto it = kHints.find(c);
+  if (it != kHints.end()) return tr(it->second);
+  if (c.rfind("verify.entry", 0) == 0) return tr("hint.verify.entry");
+  if (c.rfind("verify.diff", 0) == 0) return tr("hint.verify.diff");
+  if (c.rfind("verify.icon", 0) == 0) return tr("hint.verify.icon");
+  if (c.rfind("preflight.", 0) == 0) return tr("hint.generic");
+  if (c.rfind("verify.", 0) == 0) return tr("hint.verify.app");
+  if (c.rfind("apk.", 0) == 0 || c.rfind("meta.", 0) == 0) return tr("hint.generic");
+  return tr("hint.generic");
+}
+
 bool needs_acknowledgement(const std::vector<Issue>& issues) {
   static const std::set<std::string> codes = {
       "apk.signature", "apk.unsigned", "apk.signer_mismatch", "apk.downgrade",

@@ -1,3 +1,11 @@
+fdroid-repo-tool (0.2.2) trixie; urgency=medium
+
+  * Add localized actionable fix suggestions for blocking issues across the
+    CLI, TUI Checks/Preflight tabs, Web pages, /api/v1 issue objects and the
+    standalone client.
+
+ -- Jianyin Li <lixiaotumail@163.com>  Sun, 27 Dec 2026 13:45:00 +0800
+
 fdroid-repo-tool (0.2.1) trixie; urgency=medium
 
   * Support systemd socket activation (adopting inherited LISTEN_FDS fd 3
