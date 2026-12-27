@@ -438,6 +438,7 @@ Json preview_json(const Preview& pv) {
   o["icons"] = std::move(icons);
   o["signs_unsigned"] = Json::make_bool(pv.plan.signs_unsigned);
   o["unsigned_count"] = Json::make_int(pv.plan.unsigned_count);
+  o["full_repo_update"] = Json::make_bool(pv.plan.full_repo_update);
   return o;
 }
 
@@ -542,6 +543,7 @@ Response create_preview_response(Controller& c, const std::vector<ApkInfo>& sele
   pi.state = &ri.state;
   pi.metadata = &ri.metadata;
   pi.policy = &c.cl_.cfg.policy;
+  pi.update = &c.cl_.cfg.update;
   PublishPlan plan = build_plan(pi);
 
   auto pv = std::make_shared<Preview>();
@@ -637,7 +639,9 @@ Response start_rescan_job(Controller& c) {
   std::string code, msg;
   auto job = c.create_job("rescan", "", "", "/api/v1/apps", false, &code, &msg);
   if (!job) return api_error(409, code, msg);
-  std::thread([&c, job]() {
+  const std::string job_lang = language_code();
+  std::thread([&c, job, job_lang]() {
+    set_language_setting(job_lang);
     bool ok = true;
     std::string err;
     try {
@@ -751,6 +755,201 @@ Json published_version_json(const PublishedVersion& v) {
 }
 
 }  // namespace
+
+std::shared_ptr<Upload> Controller::find_upload(const std::string& id) const {
+  std::lock_guard<std::mutex> lock(uploads_mu_);
+  auto it = uploads_.find(id);
+  return it == uploads_.end() ? nullptr : it->second;
+}
+
+std::shared_ptr<Preview> Controller::find_preview(const std::string& id) {
+  std::lock_guard<std::mutex> lock(previews_mu_);
+  cleanup_expired_previews_locked(*this, now_seconds());
+  auto it = previews_.find(id);
+  return it == previews_.end() ? nullptr : it->second;
+}
+
+std::shared_ptr<Upload> Controller::store_upload(const std::vector<const UploadedFile*>& files,
+                                                 std::string* error) {
+  auto fail = [&](const std::string& msg) -> std::shared_ptr<Upload> {
+    if (error) *error = msg;
+    return {};
+  };
+  if (files.empty()) return fail("no file selected");
+  if (files.size() > static_cast<std::size_t>(std::max(1, cl_.cfg.web.max_upload_files))) {
+    return fail("too many files in upload");
+  }
+  auto up = std::make_shared<Upload>();
+  up->id = next_upload_id();
+  up->created = now_seconds();
+  up->status = "scanning";
+  fs::path dir = upload_root() / up->id;
+  std::error_code ec;
+  fs::create_directories(dir, ec);
+  if (ec) return fail("cannot create upload directory: " + ec.message());
+  for (std::size_t i = 0; i < files.size(); ++i) {
+    const UploadedFile* f = files[i];
+    UploadFileInfo info;
+    info.name = f->filename;
+    info.field = f->field;
+    info.content_type = f->content_type;
+    info.size = f->size;
+    std::string stored =
+        std::to_string(i) + "-" + (f->filename.empty() ? "file" : f->filename);
+    fs::path dst = dir / stored;
+    fs::copy_file(f->path, dst, fs::copy_options::overwrite_existing, ec);
+    if (ec) {
+      std::error_code rm_ec;
+      fs::remove_all(dir, rm_ec);
+      return fail("cannot store uploaded file: " + ec.message());
+    }
+    info.path = dst;
+    up->bytes += f->size;
+    up->files.push_back(std::move(info));
+  }
+  {
+    std::lock_guard<std::mutex> lock(uploads_mu_);
+    uploads_[up->id] = up;
+  }
+  return up;
+}
+
+std::shared_ptr<Job> Controller::start_upload_scan(std::shared_ptr<Upload> up,
+                                                   const std::string& result_url) {
+  if (!up) return nullptr;
+  std::string code, msg;
+  auto job = create_job("upload", "", up->id, result_url, false, &code, &msg);
+  if (!job) return nullptr;
+  const std::string job_lang = language_code();
+  std::thread([up, job, job_lang]() {
+    set_language_setting(job_lang);
+    bool ok = false;
+    std::string err;
+    try {
+      job->append("scanning " + std::to_string(up->files.size()) + " file(s)\n");
+      for (std::size_t i = 0; i < up->files.size(); ++i) {
+        fs::path path;
+        {
+          std::lock_guard<std::mutex> lock(up->mu);
+          path = up->files[i].path;
+        }
+        ApkInfo apk = read_apk(path, true);
+        job->append((apk.ok() ? "ok: " : "failed: ") + path.filename().string() + "\n");
+        if (!apk.ok() && !apk.error.empty()) job->append("  " + apk.error + "\n");
+        {
+          std::lock_guard<std::mutex> lock(up->mu);
+          if (i < up->files.size()) {
+            if (apk.ok()) {
+              up->files[i].appid = apk.package;
+              up->files[i].version_code = apk.version_code;
+              up->files[i].version_name = apk.version_name;
+            } else {
+              up->files[i].error = apk.error.empty() ? "not a valid APK" : apk.error;
+            }
+          }
+          if (apk.ok()) up->apks.push_back(std::move(apk));
+        }
+      }
+      {
+        std::lock_guard<std::mutex> lock(up->mu);
+        if (up->apks.empty()) {
+          up->status = "failed";
+          up->error = "upload contains no usable APKs";
+          for (const auto& f : up->files) {
+            if (!f.error.empty()) {
+              up->error = f.error;
+              break;
+            }
+          }
+          err = up->error;
+        } else {
+          up->status = "ready";
+          ok = true;
+        }
+      }
+    } catch (const std::exception& e) {
+      ok = false;
+      err = e.what();
+    } catch (...) {
+      ok = false;
+      err = "upload scan failed";
+    }
+    if (!ok) {
+      if (err.empty()) err = "upload scan failed";
+      {
+        std::lock_guard<std::mutex> lock(up->mu);
+        if (up->status == "scanning") {
+          up->status = "failed";
+          up->error = err;
+        }
+      }
+      job->append(err + "\n");
+    }
+    std::lock_guard<std::mutex> lock(job->mu);
+    job->running = false;
+    job->ok = ok;
+    job->progress = 100;
+    job->error = ok ? std::string{} : err;
+  }).detach();
+  return job;
+}
+
+std::shared_ptr<Preview> Controller::make_preview(const std::vector<ApkInfo>& selected,
+                                                  const std::string& upload_id,
+                                                  const std::string& appid_hint,
+                                                  std::string* error) {
+  if (selected.empty()) {
+    if (error) *error = "no APK selected for preview";
+    return {};
+  }
+  ReleaseInputs ri;
+  std::string err;
+  if (!build_release_inputs(repo_, cl_.cfg, selected, &ri, &err)) {
+    if (error) *error = err;
+    return {};
+  }
+  PlanInput pi;
+  pi.repo = repo_;
+  pi.apks = &ri.apks;
+  pi.state = &ri.state;
+  pi.metadata = &ri.metadata;
+  pi.policy = &cl_.cfg.policy;
+  pi.update = &cl_.cfg.update;
+  PublishPlan plan = build_plan(pi);
+
+  auto pv = std::make_shared<Preview>();
+  pv->id = next_preview_id();
+  pv->created = now_seconds();
+  pv->upload_id = upload_id;
+  pv->appid = appid_hint;
+  if (pv->appid.empty() && !ri.apks.empty()) pv->appid = ri.apks.front().package;
+  pv->plan_ok = plan.ok;
+  pv->plan_error = plan.error;
+  pv->allow_replace = cl_.cfg.policy.allow_replace;
+  pv->confirm_text = repo_.name;
+  pv->replace = plan.needs_replace;
+  pv->needs_ack = needs_acknowledgement(ri.issues) || needs_acknowledgement(ri.preflight);
+  std::set<std::string> seen_warn;
+  auto collect_warnings = [&](const std::vector<Issue>& list) {
+    for (const auto& i : list) {
+      if (i.sev != Severity::Warn) continue;
+      if (seen_warn.insert(i.msg).second) pv->warnings.push_back(i.msg);
+    }
+  };
+  collect_warnings(ri.issues);
+  collect_warnings(ri.preflight);
+  const int blocks =
+      count_issues(ri.issues, Severity::Block) + count_issues(ri.preflight, Severity::Block);
+  pv->blocked = blocks > 0 || !plan.ok || (plan.needs_replace && !pv->allow_replace);
+  pv->ri = std::move(ri);
+  pv->plan = std::move(plan);
+  {
+    std::lock_guard<std::mutex> lock(previews_mu_);
+    cleanup_expired_previews_locked(*this, now_seconds());
+    previews_[pv->id] = pv;
+  }
+  return pv;
+}
 
 Response Controller::handle_api(const Request& req) {
   if (req.parse_status != 0) {
@@ -1208,7 +1407,9 @@ Response Controller::handle_api(const Request& req) {
       return api_error(500, code.empty() ? "internal_error" : code,
                        msg.empty() ? "cannot create upload job" : msg);
     }
-    std::thread([up, job]() {
+    const std::string upload_job_lang = language_code();
+    std::thread([up, job, upload_job_lang]() {
+      set_language_setting(upload_job_lang);
       bool ok = false;
       std::string err;
       try {
@@ -1440,7 +1641,9 @@ Response Controller::handle_api(const Request& req) {
       if (it != uploads_.end()) up = it->second;
     }
     const std::string upload_id = pv->upload_id;
-    std::thread([job, repo, cfg, conf, state, metadata, apks, up]() mutable {
+    const std::string publish_job_lang = language_code();
+    std::thread([job, repo, cfg, conf, state, metadata, apks, up, publish_job_lang]() mutable {
+      set_language_setting(publish_job_lang);
       PublishOutcome outcome;
       try {
         auto sink = [&job](std::string_view text) { job->append(text); };

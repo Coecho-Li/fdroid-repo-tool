@@ -161,6 +161,18 @@ struct Policy {
   bool allow_replace = false;            // replace same versionCode
   bool create_metadata = false;          // generate a skeleton when missing
   bool auto_icon = true;                 // extract launcher icon when missing
+  bool refresh_icon = false;             // replace an existing metadata icon with the APK icon
+};
+
+// Options passed to `fdroid update` during a publish.
+struct UpdateConfig {
+  bool rename_apks = false;               // --rename-apks
+  bool use_date_from_apk = false;         // --use-date-from-apk
+  bool pretty = false;                    // --pretty
+  bool clean = false;                     // --clean
+  bool resize_icons = false;              // run `fdroid update --icons` first
+  bool allow_disabled_algorithms = false; // --allow-disabled-algorithms
+  bool delete_unknown = false;            // --delete-unknown (destructive)
 };
 
 struct UiConfig {
@@ -183,6 +195,7 @@ struct Config {
   fs::path artifacts;
   int scan_depth = 3;
   Policy policy;
+  UpdateConfig update;
   UiConfig ui;
   WebConfig web;
 };

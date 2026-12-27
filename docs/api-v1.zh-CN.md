@@ -76,9 +76,24 @@ max_upload_files = 64        # 单次上传的文件数量上限
 
 命令行 `--listen` 会覆盖 `[web].listen`。默认监听 `127.0.0.1:8080`。
 
+`[policy]`、`[paths]`、`[update]`（`fdroid update` 参数开关，如 `rename_apks`、
+`use_date_from_apk`、`pretty`、`clean`、`resize_icons`、
+`allow_disabled_algorithms`、`delete_unknown`）以及仓库/密钥配置都属于**服务端**
+设置，由服务端配置文件或 Web Settings 管理。API 客户端不读取、不覆盖这些设置；
+预览响应中的 `commands` 只是服务端按当前配置生成的计划，客户端必须原样展示或交给
+服务端执行，不能自行拼接 `fdroid update` 参数。
+
+发布语义是**完整仓库更新**：`fdroid update` 会重建整个仓库索引，所选 APK 只是先
+加入仓库。发布后校验会检查索引中的全部版本和图标，而不是只检查本次所选 APK。
+
 ## 通用约定
 
 - 响应体为 UTF-8 JSON，`Content-Type: application/json; charset=utf-8`。
+- **请求级语言**：服务端作为 daemon 运行时语言由请求者决定，不读取或依赖进程
+  locale。解析顺序：`?lang=zh-CN|en-US`（客户端默认发送）→ 浏览器 cookie
+  `frt_lang` → `Accept-Language` 头 → 服务端 `[ui] language` 回退（`auto` 回退
+  英文）。API 的 issue 消息与 `suggestion` 字段按本次请求语言本地化，不同请求之间
+  互不影响。
 - 时间戳为 ISO-8601 UTC 字符串，例如 `2026-12-26T12:00:00Z`。
 - 文件大小为整数，单位为字节。
 - 枚举值使用小写（`scanning`、`ready`、`failed`、`published`、`running`、`done`、
@@ -130,7 +145,7 @@ max_upload_files = 64        # 单次上传的文件数量上限
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {
@@ -384,7 +399,8 @@ APK 对象和 issue 对象在各端点间共用：
   "create_metadata": [],
   "icons": [{"appid": "org.example.app", "src": "...", "dst": "..."}],
   "signs_unsigned": false,
-  "unsigned_count": 0
+  "unsigned_count": 0,
+  "full_repo_update": true
 }
 ```
 
@@ -394,6 +410,8 @@ APK 对象和 issue 对象在各端点间共用：
 - `replace` 为 true：计划替换已发布版本；发布确认时必须在 `typed` 中输入
   `confirm_text`（仓库名）。
 - `warnings` 为去重后的警告消息。
+- `full_repo_update` 恒为 `true`：`fdroid update` 重建整个仓库索引；`diff` 展示本次
+  加入仓库的变更，发布后 `verify` 核对整个仓库。
 
 `GET /api/v1/previews` 按时间倒序列出未过期预览摘要（`id`、`upload_id`、`appid`、
 `created_at`、`expires_at`、`blocked`、`needs_ack`、`replace`），并清理过期预览。
@@ -418,8 +436,8 @@ Body `{ "ack": true|false, "typed": "spark" }`（都可选，默认 `ack=false`�
 ```
 
 `202 Accepted`，`Location: /api/v1/jobs/job-2`。同一时间只允许一个发布任务；该任务
-执行与 CLI/TUI/HTML 相同的快照发布流程（备份、回滚、`fdroid update`、发布后校验）。
-成功后关联的上传状态变为 `published`。
+执行与 CLI/TUI/HTML 相同的快照发布流程（备份、回滚、完整仓库 `fdroid update`、
+发布后校验整个索引）。成功后关联的上传状态变为 `published`。
 
 ### 任务
 

@@ -106,6 +106,10 @@ struct Backup {
   std::vector<std::string> index_files;   // names restored on rollback
   std::vector<std::string> absent_index;  // names removed on rollback
   bool diff_exists = false;               // repo/diff was snapshotted
+  bool icons_snapshot = false;            // repo/icons* directories are snapshotted
+  std::vector<std::string> icon_dirs;     // names under repo/ restored on rollback
+  bool apks_snapshot = false;             // repo root APK/OBB files are snapshotted
+  std::vector<std::string> apk_files;     // root file names restored on rollback
   std::vector<std::pair<fs::path, fs::path>> overwritten;  // backup, original
   std::vector<fs::path> created;
   bool active = false;
@@ -129,7 +133,37 @@ const char* const kIndexArtifacts[] = {
     "index_unsigned.jar", "signer-index.jar", "signer-index.json",
     "index.html", "index.css", "index.png"};
 
-Backup make_backup(const Repo& repo) {
+std::vector<std::string> list_icon_dirs(const fs::path& repo_dir) {
+  std::vector<std::string> names;
+  std::error_code ec;
+  for (auto& e : fs::directory_iterator(repo_dir, fs::directory_options::skip_permission_denied,
+                                         ec)) {
+    if (!e.is_directory(ec)) continue;
+    const std::string name = e.path().filename().string();
+    if (name.rfind("icons", 0) == 0) names.push_back(name);
+  }
+  std::sort(names.begin(), names.end());
+  return names;
+}
+
+bool ends_with(const std::string& s, const std::string& suffix) {
+  return s.size() >= suffix.size() &&
+         s.compare(s.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+bool backup_root_file(const fs::path& src, const fs::path& dst) {
+  std::error_code ec;
+  fs::create_directories(dst.parent_path(), ec);
+  if (ec) return false;
+  fs::create_hard_link(src, dst, ec);
+  if (ec) {
+    ec.clear();
+    fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+  }
+  return !ec;
+}
+
+Backup make_backup(const Repo& repo, bool snapshot_icons = false, bool snapshot_apks = false) {
   Backup b;
   b.dir = default_cache_root() / "backups" / sanitize_name(repo.name.empty() ? "repo" : repo.name) /
           std::to_string(now_stamp());
@@ -160,6 +194,39 @@ Backup make_backup(const Repo& repo) {
       return b;
     }
     b.diff_exists = true;
+  }
+  if (snapshot_icons) {
+    b.icons_snapshot = true;
+    for (const auto& name : list_icon_dirs(repo_dir)) {
+      if (!copy_tree(repo_dir / name, b.dir / "repo-icons" / name)) {
+        b.active = false;
+        return b;
+      }
+      b.icon_dirs.push_back(name);
+    }
+  }
+  if (snapshot_apks) {
+    b.apks_snapshot = true;
+    std::vector<std::string> names;
+    std::error_code fec;
+    for (auto& e : fs::directory_iterator(repo_dir, fs::directory_options::skip_permission_denied,
+                                           fec)) {
+      if (!e.is_regular_file(fec)) continue;
+      const std::string name = e.path().filename().string();
+      if (ends_with(name, ".apk") || ends_with(name, ".obb") ||
+          ends_with(name, ".apk.asc") || ends_with(name, ".apk.idsig") ||
+          ends_with(name, ".apk.log.gz")) {
+        names.push_back(name);
+      }
+    }
+    std::sort(names.begin(), names.end());
+    for (const auto& name : names) {
+      if (!backup_root_file(repo_dir / name, b.dir / "repo-root" / name)) {
+        b.active = false;
+        return b;
+      }
+      b.apk_files.push_back(name);
+    }
   }
   b.active = true;
   return b;
@@ -214,6 +281,48 @@ bool rollback(const Backup& b, const Repo& repo, std::string* error) {
     if (ec) remember(diff_dir);
     ec.clear();
     if (!copy_tree(b.dir / "diff", diff_dir)) remember(diff_dir);
+  }
+  if (b.icons_snapshot) {
+    for (const auto& name : list_icon_dirs(repo_dir)) {
+      fs::remove_all(repo_dir / name, ec);
+      if (ec) {
+        remember(repo_dir / name);
+        ec.clear();
+      }
+    }
+    for (const auto& name : b.icon_dirs) {
+      if (!copy_tree(b.dir / "repo-icons" / name, repo_dir / name)) remember(repo_dir / name);
+    }
+  }
+  if (b.apks_snapshot) {
+    std::error_code fec;
+    std::vector<fs::path> remove_now;
+    for (auto& e : fs::directory_iterator(repo_dir, fs::directory_options::skip_permission_denied,
+                                           fec)) {
+      if (!e.is_regular_file(fec)) continue;
+      const std::string name = e.path().filename().string();
+      if (ends_with(name, ".apk") || ends_with(name, ".obb") ||
+          ends_with(name, ".apk.asc") || ends_with(name, ".apk.idsig") ||
+          ends_with(name, ".apk.log.gz")) {
+        remove_now.push_back(e.path());
+      }
+    }
+    for (const auto& p : remove_now) {
+      fs::remove(p, ec);
+      if (ec) {
+        remember(p);
+        ec.clear();
+      }
+    }
+    for (const auto& name : b.apk_files) {
+      fs::path src = b.dir / "repo-root" / name;
+      fs::path dst = repo_dir / name;
+      fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+      if (ec) {
+        remember(dst);
+        ec.clear();
+      }
+    }
   }
   if (error) *error = first_error;
   return first_error.empty();
@@ -476,10 +585,26 @@ PublishPlan build_plan(const PlanInput& in) {
     plan.commands.push_back(std::move(c));
   }
 
+  const UpdateConfig upd = in.update ? *in.update : UpdateConfig{};
+  plan.mutates_repo_apks = upd.rename_apks || upd.delete_unknown;
+  if (upd.resize_icons) {
+    Command resize;
+    resize.argv = {"fdroid", "update", "--icons"};
+    resize.display = display_argv(resize.argv);
+    resize.destructive = false;
+    plan.commands.push_back(std::move(resize));
+    plan.resize_icons = true;
+  }
   Command update;
   update.argv = {"fdroid", "update"};
+  if (upd.rename_apks) update.argv.push_back("--rename-apks");
+  if (upd.use_date_from_apk) update.argv.push_back("--use-date-from-apk");
+  if (upd.pretty) update.argv.push_back("--pretty");
+  if (upd.clean) update.argv.push_back("--clean");
+  if (upd.allow_disabled_algorithms) update.argv.push_back("--allow-disabled-algorithms");
+  if (upd.delete_unknown) update.argv.push_back("--delete-unknown");
   update.display = display_argv(update.argv);
-  update.destructive = false;
+  update.destructive = upd.delete_unknown;
   plan.commands.push_back(std::move(update));
 
   if (in.metadata != nullptr && pol.create_metadata) {
@@ -511,13 +636,16 @@ PublishPlan build_plan(const PlanInput& in) {
       }
       const fs::path dir = repo_metadata_dir(repo) / id / "en-US";
       std::error_code ec;
+      const bool has_png = fs::exists(dir / "icon.png", ec);
+      const bool has_jpg = fs::exists(dir / "icon.jpg", ec);
+      const bool has_jpeg = fs::exists(dir / "icon.jpeg", ec);
       // Never replace a localized icon the maintainer already supplied, in
-      // any extension F-Droid accepts.
-      if (fs::exists(dir / "icon.png", ec) || fs::exists(dir / "icon.jpg", ec) ||
-          fs::exists(dir / "icon.jpeg", ec)) {
-        continue;
-      }
-      plan.icons.push_back(IconOp{a->path, dir / "icon.png", id, a->version_code});
+      // any extension F-Droid accepts, unless refresh_icon is explicitly on.
+      // Non-PNG icons are still left alone because the extractor writes PNG.
+      if (has_jpg || has_jpeg) continue;
+      if (has_png && !pol.refresh_icon) continue;
+      plan.icons.push_back(IconOp{a->path, dir / "icon.png", id, a->version_code,
+                                  has_png && pol.refresh_icon});
     }
   }
   return plan;
@@ -550,7 +678,7 @@ ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apk
     return out;
   }
 
-  Backup backup = make_backup(repo);
+  Backup backup = make_backup(repo, true, plan.mutates_repo_apks);
   if (!backup.active) {
     out.all_ok = false;
     out.error = trf("publish.backup_failed", backup.dir.string());
@@ -602,16 +730,36 @@ ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apk
   if (!plan.icons.empty()) {
     std::vector<IconRequest> requests;
     requests.reserve(plan.icons.size());
-    for (const auto& op : plan.icons) requests.push_back(IconRequest{op.src, op.dst});
+    std::vector<bool> replaces_existing(plan.icons.size(), false);
+    for (std::size_t i = 0; i < plan.icons.size(); ++i) {
+      const auto& op = plan.icons[i];
+      std::error_code ec;
+      const bool exists = fs::exists(op.dst, ec);
+      if (exists && op.overwrite) {
+        fs::path saved = backup.dir / "icons" / sanitize_name(op.appid) / op.dst.filename();
+        fs::create_directories(saved.parent_path(), ec);
+        if (!ec) fs::copy_file(op.dst, saved, fs::copy_options::overwrite_existing, ec);
+        if (ec) {
+          return fail_and_rollback(trf("publish.backup_failed", saved.string()));
+        }
+        backup.overwritten.emplace_back(saved, op.dst);
+        replaces_existing[i] = true;
+      }
+      requests.push_back(IconRequest{op.src, op.dst, op.overwrite});
+    }
     std::vector<IconOutcome> outcomes = extract_apk_icons(requests);
     for (std::size_t i = 0; i < plan.icons.size() && i < outcomes.size(); ++i) {
       const IconOp& op = plan.icons[i];
       const IconOutcome& oc = outcomes[i];
       if (oc.ok) {
-        if (!oc.skipped_existing) backup.created.push_back(op.dst);
+        if (!oc.skipped_existing && !replaces_existing[i]) backup.created.push_back(op.dst);
         if (sink) {
           if (oc.skipped_existing) {
             sink(trf("publish.icon_exists", op.appid, op.dst.string()) + "\n");
+          } else if (replaces_existing[i]) {
+            sink(trf("publish.icon_updated", op.appid, op.dst.string(), oc.source, oc.width,
+                     oc.height) +
+                 "\n");
           } else {
             sink(trf("publish.icon_extracted", op.appid, op.dst.string(), oc.source,
                      oc.width, oc.height) +
@@ -882,22 +1030,41 @@ except Exception as e:
     r.push_back({Severity::Ok, "verify.entry_ok", tr("verify.entry_ok"), {}, entry_path});
   }
 
-  int verified = 0;
+  // fdroid update rebuilds the whole repository, not just the selected APKs.
+  // Verify every version present in the resulting index and additionally
+  // check any expected (staged) APKs against the index entry.
+  std::map<std::pair<std::string, long long>, const ApkInfo*> todo;
+  for (const auto& [id, app] : st.apps) {
+    for (const auto& [vc, v] : app.versions) {
+      (void)v;
+      todo[{id, vc}] = nullptr;
+    }
+  }
   for (const auto& a : apks) {
-    auto app = st.apps.find(a.package);
+    if (!a.package.empty() && a.version_code > 0) todo[{a.package, a.version_code}] = &a;
+  }
+
+  int verified = 0;
+  for (const auto& [key, expected] : todo) {
+    const std::string& package = key.first;
+    const long long version_code = key.second;
+    auto app = st.apps.find(package);
     if (app == st.apps.end()) {
-      block("verify.app", trf("verify.app_missing", a.package), {}, a.path);
+      block("verify.app", trf("verify.app_missing", package), {},
+            expected != nullptr ? expected->path : fs::path{});
       continue;
     }
-    auto ver = app->second.versions.find(a.version_code);
+    auto ver = app->second.versions.find(version_code);
     if (ver == app->second.versions.end()) {
-      block("verify.version", trf("verify.version_missing", a.package, a.version_code), {}, a.path);
+      block("verify.version", trf("verify.version_missing", package, version_code), {},
+            expected != nullptr ? expected->path : fs::path{});
       continue;
     }
     const PublishedVersion& v = ver->second;
     fs::path file = resolve_in_repo(v.file_name);
     if (v.file_name.empty() || !fs::exists(file, ec)) {
-      block("verify.file", trf("verify.file_missing", a.package, a.version_code, v.file_name), {}, file);
+      block("verify.file", trf("verify.file_missing", package, version_code, v.file_name), {},
+            file);
       continue;
     }
     std::string digest = sha256_file(file);
@@ -913,19 +1080,30 @@ except Exception as e:
       }
     }
     if (v.signer.empty()) {
-      block("verify.signer", trf("verify.signer_missing", a.package, a.version_code), {}, file);
+      block("verify.signer", trf("verify.signer_missing", package, version_code), {}, file);
       continue;
     }
-    if (!a.signer.empty() && canonical_fingerprint(a.signer) != canonical_fingerprint(v.signer)) {
-      block("verify.signer",
-            trf("verify.signer_changed", a.package, short_fingerprint(a.signer),
-                short_fingerprint(v.signer)),
-            {}, file);
-      continue;
-    }
-    if (!a.version_name.empty() && !v.version_name.empty() && a.version_name != v.version_name) {
-      warn("verify.version_name",
-           trf("verify.version_name", a.package, a.version_name, v.version_name), {}, file);
+    if (expected != nullptr) {
+      if (!expected->sha256.empty() && !v.sha256.empty() &&
+          expected->sha256 != v.sha256) {
+        block("verify.hash",
+              trf("verify.hash", v.file_name, v.sha256, expected->sha256), {}, file);
+        continue;
+      }
+      if (!expected->signer.empty() &&
+          canonical_fingerprint(expected->signer) != canonical_fingerprint(v.signer)) {
+        block("verify.signer",
+              trf("verify.signer_changed", package, short_fingerprint(expected->signer),
+                  short_fingerprint(v.signer)),
+              {}, file);
+        continue;
+      }
+      if (!expected->version_name.empty() && !v.version_name.empty() &&
+          expected->version_name != v.version_name) {
+        warn("verify.version_name",
+             trf("verify.version_name", package, expected->version_name, v.version_name), {},
+             file);
+      }
     }
     ++verified;
   }
@@ -934,27 +1112,24 @@ except Exception as e:
     r.push_back({Severity::Ok, "verify.ok", trf("verify.ok", verified), {}, st.index_path});
   }
 
-  std::set<std::string> checked_icons;
-  for (const auto& a : apks) {
-    if (!checked_icons.insert(a.package).second) continue;
-    auto app = st.apps.find(a.package);
-    if (app == st.apps.end()) continue;
-    if (app->second.icons.empty()) {
-      warn("verify.icon_missing", trf("verify.icon_missing", a.package));
+  // Icons are generated/copied for the whole repository index.
+  for (const auto& [id, app] : st.apps) {
+    if (app.icons.empty()) {
+      warn("verify.icon_missing", trf("verify.icon_missing", id));
       continue;
     }
-    for (const auto& icon : app->second.icons) {
+    for (const auto& icon : app.icons) {
       fs::path file = resolve_in_repo(icon.file_name);
       std::error_code iec;
       if (!fs::exists(file, iec)) {
-        block("verify.icon_file_missing",
-              trf("verify.icon_file_missing", a.package, icon.file_name), {}, file);
+        block("verify.icon_file_missing", trf("verify.icon_file_missing", id, icon.file_name), {},
+              file);
         continue;
       }
       const std::string got = sha256_file(file);
       if (!icon.sha256.empty() && got != icon.sha256) {
-        block("verify.icon_hash",
-              trf("verify.icon_hash", a.package, icon.file_name, icon.sha256, got), {}, file);
+        block("verify.icon_hash", trf("verify.icon_hash", id, icon.file_name, icon.sha256, got),
+              {}, file);
       }
     }
   }

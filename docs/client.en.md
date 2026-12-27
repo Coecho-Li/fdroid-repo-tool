@@ -7,6 +7,18 @@ connects over ordinary TCP (`http://`, with an optional reverse-proxy path
 prefix) or a Unix socket. Authentication is left to the deployment boundary;
 the client stores no credentials itself.
 
+**Responsibility boundary**: the client only calls `/api/v1` (upload, preview,
+confirm, publish, inspect jobs) and renders what the server returns. The
+client renders its own output in its `--lang` / config `language` and appends
+`lang=zh-CN|en-US` to API requests so server-side issue messages and
+suggestions use the same language; the daemon server does not depend on its
+own locale.
+Repository paths, check policy, `fdroid update` switches (`[update]`, e.g.
+`--rename-apks`, `--clean`, `--icons`), `auto_icon`/`refresh_icon`, web listen
+address and signing keys are server-side settings; the client never reads,
+configures or sends them. Publishing is a full repository update and
+post-publish verification is performed by the server for the whole repository.
+
 ## Installation and connection
 
 The client is provided by a separate `fdroid-repo-client` deb package

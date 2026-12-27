@@ -88,10 +88,29 @@ max_upload_files = 64        # maximum number of files in one upload
 `--listen` on the command line overrides `[web].listen`. The default bind
 address is `127.0.0.1:8080`.
 
+`[policy]`, `[paths]`, `[update]` (`fdroid update` switches such as
+`rename_apks`, `use_date_from_apk`, `pretty`, `clean`, `resize_icons`,
+`allow_disabled_algorithms`, `delete_unknown`) and repository/key settings are
+**server-side** configuration, managed through the server config file or Web
+Settings. API clients never read or override these settings; `commands` in a
+preview is only the server-generated plan for its current configuration, and a
+client must not construct `fdroid update` arguments itself.
+
+Publishing uses **full repository update** semantics: `fdroid update` rebuilds
+the whole repository index, and the selected APKs are only added first.
+Post-publish verification checks every version and icon in the index, not only
+the selected APKs.
+
 ## Conventions
 
 - Response bodies are UTF-8 JSON with
   `Content-Type: application/json; charset=utf-8`.
+- **Per-request language**: a daemon server does not depend on its process
+  locale; the requester decides. Resolution order: `?lang=zh-CN|en-US` (sent
+  by the client), browser cookie `frt_lang`, `Accept-Language` header, then
+  the server `[ui] language` fallback (`auto` falls back to English). Issue
+  messages and `suggestion` fields are localized per request and never leak
+  language state between requests.
 - Timestamps are ISO-8601 UTC strings, for example `2026-12-26T12:00:00Z`.
 - File sizes are integers in bytes.
 - Enum values are lowercase (`scanning`, `ready`, `failed`, `published`,
@@ -147,7 +166,7 @@ is omitted when empty. Status codes:
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {
@@ -412,7 +431,8 @@ All return `201 Created`, `Location: /api/v1/previews/{preview_id}`, with:
   "create_metadata": [],
   "icons": [{"appid": "org.example.app", "src": "...", "dst": "..."}],
   "signs_unsigned": false,
-  "unsigned_count": 0
+  "unsigned_count": 0,
+  "full_repo_update": true
 }
 ```
 
@@ -423,6 +443,9 @@ All return `201 Created`, `Location: /api/v1/previews/{preview_id}`, with:
 - `replace` is true when the plan replaces an existing version; the publish
   confirmation must type `confirm_text` (the repository name) as `typed`.
 - `warnings` de-duplicates warning messages.
+- `full_repo_update` is always `true`: `fdroid update` rebuilds the whole
+  repository index; `diff` shows the changes added by this publish and the
+  post-publish `verify` checks the entire repository.
 
 `GET /api/v1/previews` lists live preview summaries
 (`id`, `upload_id`, `appid`, `created_at`, `expires_at`, `blocked`,
@@ -451,8 +474,9 @@ removed and a publish job starts:
 
 `202 Accepted`, `Location: /api/v1/jobs/job-2`. Only one publish job may run at
 a time; the job executes the same eager-checked snapshot publish with backup,
-rollback, `fdroid update` and post-publish verification as the CLI/TUI/HTML
-flows. When it succeeds, the associated upload (if any) becomes `published`.
+rollback, full-repository `fdroid update` and post-publish verification of the
+whole index as the CLI/TUI/HTML flows. When it succeeds, the associated upload
+(if any) becomes `published`.
 
 ### Jobs
 

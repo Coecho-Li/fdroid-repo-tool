@@ -1,3 +1,19 @@
+fdroid-repo-tool (0.2.3) trixie; urgency=medium
+
+  * Complete the Web UI: APK upload, sources selection, multi-APK/version
+    preview, Checks/Preflight/Verify/Repository/Jobs pages, publish warning
+    acknowledgement and same-version confirmation, and server-side settings
+    (policy, update options, language, repository layout and key creation).
+  * Add server-side [update] switches for fdroid update (--rename-apks,
+    --use-date-from-apk, --pretty, --clean, --icons resizing,
+    --allow-disabled-algorithms, --delete-unknown) and policy.refresh_icon.
+  * Treat publish as a full repository update: verify every index entry and
+    icon after fdroid update, and snapshot icon/APK state for rollback.
+  * Keep fdroid update/policy settings strictly server-side; clients only
+    consume server-generated previews and produce no update arguments.
+
+ -- Jianyin Li <lixiaotumail@163.com>  Sun, 27 Dec 2026 15:20:00 +0800
+
 fdroid-repo-tool (0.2.2) trixie; urgency=medium
 
   * Add localized actionable fix suggestions for blocking issues across the
