@@ -236,6 +236,30 @@ export FDROID_REPO_SERVER="$FRT_API_SERVER"
 start_web "127.0.0.1:$PORT"
 echo "== server up at $FDROID_REPO_SERVER"
 
+# ---- HTML pages smoke ------------------------------------------------------
+echo "== HTML pages"
+python3 - "$FDROID_REPO_SERVER" <<'PY'
+import sys, urllib.request
+base = sys.argv[1]
+for path in ["/", "/sources", "/upload", "/checks", "/preflight", "/verify",
+             "/repo", "/jobs", "/settings", "/new"]:
+    with urllib.request.urlopen(base + path, timeout=10) as r:
+        body = r.read().decode("utf-8", "replace")
+        assert r.status == 200 and "<!doctype html>" in body and "</html>" in body, (path, r.status)
+
+# Daemon language is chosen by the requester, not the server locale.
+def lang_of(url, headers=None):
+    req = urllib.request.Request(url, headers=headers or {})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        body = r.read().decode("utf-8", "replace")
+        return 'lang="zh-CN"' if 'lang="zh-CN"' in body else (
+            'lang="en"' if 'lang="en"' in body else "")
+assert lang_of(base + "/", {"Accept-Language": "en-US,en;q=0.9"}) == 'lang="en"'
+assert lang_of(base + "/", {"Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8"}) == 'lang="zh-CN"'
+assert lang_of(base + "/?lang=zh-CN", {"Accept-Language": "en-US"}) == 'lang="zh-CN"'
+assert lang_of(base + "/?lang=en-US", {"Accept-Language": "zh-CN"}) == 'lang="en"'
+PY
+
 # ---- raw API conventions ---------------------------------------------------
 echo "== API conventions"
 api GET /api/v1/health 200
@@ -423,6 +447,7 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 assert d["id"] and not d["blocked"] and not d["needs_ack"] and not d["replace"], d
 assert d["plan_ok"] and d["confirm_text"] == "it", d
+assert d["full_repo_update"] is True, d
 assert d["diff"]["added"] >= 1 and d["checks"]["blocks"] == 0, d
 PY
 PV=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$WORK/preview.json")

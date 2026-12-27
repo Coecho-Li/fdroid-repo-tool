@@ -7,6 +7,14 @@ English version: [`client.en.md`](client.en.md)
 Python 运行时，通过普通 TCP（`http://`，可选反向代理路径前缀）或 Unix socket
 连接服务端；认证沿用部署边界，客户端本身不保存认证信息。
 
+**职责边界**：客户端只负责调用 `/api/v1`（上传、预览、确认、发布、查看任务）并
+展示服务端返回的结果。客户端按自己的 `--lang` / 配置文件 `language` 输出界面
+文案，并在 API 请求中附加 `lang=zh-CN|en-US`，让服务端返回对应语言的 issue
+消息与修复建议；服务端 daemon 不依赖自身 locale。仓库路径、检查策略、`fdroid update` 参数（`[update]`，例如
+`--rename-apks`、`--clean`、`--icons` 等）、`auto_icon`/`refresh_icon`、Web 监听和
+签名密钥都属于服务端设置，客户端不读取、不配置也不传递这些参数。发布语义是完整
+仓库更新，发布后校验由服务端对整个仓库执行。
+
 ## 安装与连接
 
 客户端由独立的 `fdroid-repo-client` deb 包提供（`/usr/bin/fdroid-repo-client`），

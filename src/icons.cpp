@@ -115,10 +115,10 @@ def pick_icon(apk_path):
 
 results = []
 args = sys.argv[1:]
-for i in range(0, len(args) - 1, 2):
-    apk_path, out_path = args[i], args[i + 1]
+for i in range(0, len(args) - 2, 3):
+    apk_path, out_path, overwrite = args[i], args[i + 1], args[i + 2] == '1'
     try:
-        if os.path.exists(out_path):
+        if os.path.exists(out_path) and not overwrite:
             results.append({'ok': True, 'skipped': True, 'out': out_path})
             continue
         src, im = pick_icon(apk_path)
@@ -175,6 +175,7 @@ std::vector<IconOutcome> extract_apk_icons(const std::vector<IconRequest>& reque
   for (const auto& req : requests) {
     argv.push_back(req.apk.string());
     argv.push_back(req.out.string());
+    argv.push_back(req.overwrite ? "1" : "0");
   }
   auto r = run_capture(argv, {}, {{"PYTHONIOENCODING", "utf-8"}, {"PYTHONUTF8", "1"}});
   std::string err;

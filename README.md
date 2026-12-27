@@ -1,6 +1,6 @@
 # fdroid-repo-tool
 
-版本：**0.2.2**
+版本：**0.2.3**
 
 F-Droid 仓库的**发布前置闸门**：扫描 APK 产物目录 → 校验 APK 与 `metadata/` → 预检 fdroidserver 工作目录 → 预览 `index-v2.json` 变更 → 确认 → 按需生成 metadata 骨架/图标 → 执行 `fdroid update` → 发布后回读索引核对。
 
@@ -121,6 +121,16 @@ metadata_build = "warn"
 allow_replace = false
 create_metadata = false     # true = 缺失 metadata 时从 APK 生成骨架
 auto_icon = true            # 缺失图标时从 APK 提取到 metadata/<appid>/en-US/icon.png
+refresh_icon = false        # true = 用新 APK 图标覆盖已有 metadata/<appid>/en-US/icon.png
+
+[update]                    # 仅服务端设置；客户端不读取也不传递这些参数
+rename_apks = false         # --rename-apks（同时触发完整重扫）
+use_date_from_apk = false   # --use-date-from-apk
+pretty = false              # --pretty
+clean = false               # --clean
+resize_icons = false        # 先运行 fdroid update --icons 调整超限仓库图标
+allow_disabled_algorithms = false  # --allow-disabled-algorithms
+delete_unknown = false      # --delete-unknown（破坏性）
 
 [ui]
 detail = "normal"           # summary | normal | full
@@ -143,7 +153,11 @@ unsigned_dir = "unsigned"
 index = "repo/index-v2.json"
 ```
 
-`create_metadata = true` 时，缺失的 metadata 会先用 APK 的 label、所有同包名 APK 的 `Builds` 和最新 `CurrentVersionCode` 生成骨架（不伪造 Summary/Description/License），发布前仍需人工补齐。`auto_icon = true`（默认）会用 androguard + Pillow 把 APK 图标转成 PNG 写到 `metadata/<appid>/en-US/icon.png`，让 `fdroid update` 生成 `index-v2.json` 的 `metadata.icon`；已有本地化图标时不会覆盖，提取失败或缺少 Pillow 只警告、不阻塞发布。
+`create_metadata = true` 时，缺失的 metadata 会先用 APK 的 label、所有同包名 APK 的 `Builds` 和最新 `CurrentVersionCode` 生成骨架（不伪造 Summary/Description/License），发布前仍需人工补齐。`auto_icon = true`（默认）会用 androguard + Pillow 把 APK 图标转成 PNG 写到 `metadata/<appid>/en-US/icon.png`，让 `fdroid update` 生成 `index-v2.json` 的 `metadata.icon`；已有本地化图标时不会覆盖，设置 `refresh_icon = true` 时会用新 APK 图标刷新已有 `icon.png`（`.jpg/.jpeg` 仍保留不覆盖），提取失败或缺少 Pillow 只警告、不阻塞发布。
+
+`[update]` 中的开关只属于**服务端**配置，会附加到发布流程调用 `fdroid update` 的命令行。`resize_icons` 会先执行一次 `fdroid update --icons`（只调整仓库中超限图标并退出），再执行真正的完整更新；`refresh_icon` 会在复制 APK 前更新 metadata 图标。客户端（`fdroid-repo-client`、`/api/v1` 调用方）不读取、不覆盖这些设置，只接收服务端生成的预览、发布计划和任务。
+
+**完整仓库更新语义**：`fdroid update` 每次都会重建整个仓库索引；发布操作只是先把所选 APK/metadata 加入仓库，然后执行一次完整仓库更新。因此发布后校验会核对索引中的**所有**应用版本与图标（而不只是本次所选 APK），并且带有 `--rename-apks` / `--delete-unknown` 等会改动其他仓库文件的开关时，回滚快照也会保存仓库根目录的 APK/OBB 文件和图标目录。
 
 查找顺序：`--config FILE` → 当前目录 `fdroid-repo.toml` / `fdroid-repo-tool.toml` / `.fdroid-repo.toml` → `$XDG_CONFIG_HOME/fdroid-repo-tool/config.toml`。
 
@@ -186,13 +200,24 @@ fdroid-repo-tool web --config fdroid-repo.toml --repo spark
 fdroid-repo-tool web --listen 127.0.0.1:9000
 ```
 
-页面流程：主页列出产物目录中的 APK（含与仓库对比后的新增/升级/相同状态）和已发布应用 → **New app** 选择 APK 并填写 `metadata/<appid>.yml` 的字段（Name、Summary、Description、License、Categories、SourceCode 等）→ 保存后进入 **Publish preview**，展示差量、检查项、预检和发布计划 → **Publish now** 后台执行同一套快照、备份、`fdroid update`、校验流程，日志在任务页自动刷新。
+页面与路由：
 
+- **Home** `/`：仓库摘要、incoming APK、已发布应用、重新扫描。
+- **Sources** `/sources`：列出 artifacts 中的全部 APK 版本，可多选/全选后一次性预览并发布（同一应用可同时选多个版本）。
+- **Upload** `/upload`：上传一个或多个 APK（multipart），后台扫描后可直接勾选任意 APK 版本预览和发布；上传文件存放在缓存目录，不必手工复制到 artifacts。
+- **Checks** `/checks`、**Preflight** `/preflight`：全局检查与预检结果，包含阻塞项修复建议。
+- **Verify** `/verify`：独立核对整个仓库索引、`entry.json`/`entry.jar`、diff、APK 与图标。
+- **Repository** `/repo`：已发布应用、版本数、签名者和图标数。
+- **New app** `/new`：选择 APK 并填写 `metadata/<appid>.yml` 字段。
+- **Publish preview** `/preview/id/<preview_id>`：展示所选 APK、差量、检查项、预检、完整更新说明和发布计划；有警告时需要勾选确认，同版本替换时需输入仓库名确认（`allow_replace=false` 时直接阻塞）。
+- **Jobs** `/jobs`：上传/发布任务历史与日志（`/job/<id>`）。
+- **Settings** `/settings`：编辑服务端配置（`[policy]`、`[update]`、`[paths]`、`[ui]`、`[web]` 与当前仓库路径；其中 `[ui] language` 仅作为请求未指定语言时的默认回退）、初始化仓库目录（metadata/repo/unsigned）以及运行 `fdroid update --create-key` 创建签名密钥（需要勾选确认，输出显示在页面上）。
 - 新建应用只写 F-Droid 的 metadata YAML，不修改 APK 内的 `AndroidManifest.xml`，也不会重新签名 APK。
 - 编辑已有应用时会保留 YAML 中的其他字段（`Binaries`、`AllowedAPKSigningKeys`、`Builds` 等）。
-- Web UI 与 CLI/TUI 共用 `build_release_inputs()` / `publish_selected()`，规则、锁、备份与回滚行为一致。
+- Web UI 与 CLI/TUI 共用 `build_release_inputs()` / `publish_selected()`，规则、锁、备份与回滚行为一致；发布语义是**完整仓库更新**，发布后校验覆盖整个索引。
+- 服务端配置（含 `[policy]`、`[update]` 的 `fdroid update` 开关）只由服务端管理，客户端不负责这些设置。
 - 服务默认只绑定 `127.0.0.1`，**没有登录或鉴权**；不要直接暴露到公网。需要远程访问时请放在带认证的反向代理后面。
-- 输出语言默认跟随 `LANG`/`LC_ALL`/`LANGUAGE`；可用 `--lang zh-CN` 或 `[ui] language = "zh-CN"` 强制中文（`systemd` 环境没有 locale 时会默认英文）。
+- 输出语言：CLI/TUI 默认跟随 `LANG`/`LC_ALL`/`LANGUAGE`，可用 `--lang zh-CN` 或 `[ui] language = "zh-CN"` 强制。**Web 服务端作为 daemon 运行时语言由请求者决定**：API 客户端会发送 `?lang=`；浏览器按 `?lang=` / 页眉 中文/EN 选择的 cookie / `Accept-Language` 依次协商；只有请求完全未指定语言时才回退到 `[ui] language`（`auto` 回退英文）。页眉语言切换只写请求者自己的 cookie，不修改服务端配置，也不影响其他客户端。
 
 #### systemd / socket activation
 
@@ -290,9 +315,10 @@ FRT_TEST_APK=/apks/app.apk bash tests/integration-api.sh ./build/fdroid-repo-too
 
 - 不替代 `fdroid build`，只处理已经构建好的 APK。
 - 不做 APK 内容重签名（`unsigned_apk = "sign"` 时由 `fdroid publish` 完成，并要求 metadata 有匹配的 `Builds` 条目）。
-- Web 页面本身不提供 APK 上传（APK 可通过 `/api/v1/uploads` 或 `fdroid-repo-client upload` 上传，或先放进配置的产物目录，页面负责扫描、新建/编辑 metadata 和发布）。
 - Web 服务与 API 没有用户系统、鉴权或 TLS，只适合单机管理；远程部署需自行加反向代理和认证。
 - Web UI / `metadata edit` 保存 metadata 时用 PyYAML 重写整个文件：字段值会保留，但注释和字段顺序不会保留；`metadata upload` 保留上传文件原文。
+- 客户端/服务端职责：仓库路径、策略、`fdroid update` 参数（`[update]`）、Web 监听和密钥/仓库初始化等属于服务端设置，由服务端配置文件、Web Settings 或运维命令管理；`fdroid-repo-client` 只连接服务端并展示/确认服务端生成的预览与任务，不读取也不发送 `fdroid update` 参数。服务端作为 daemon 运行时语言完全按请求者协商（`?lang=` / `Accept-Language` / cookie），不依赖 daemon 进程的 locale。
+- `fdroid update` 总是执行完整仓库更新（重建所有应用索引），不是只更新单个 APK；预览展示的是本次加入仓库的变更，发布后校验与回滚按完整仓库语义处理。
 - 不负责 nginx/HTTP 部署与 `repo_url` 可达性验证。
 - 索引签名失败、仓库镜像同步等 fdroidserver 内部行为仍以 `fdroid update` 输出为准。
 - 回滚覆盖索引产物（含 `index.html`/`index.css`/`index.png`）、`repo/diff`、本次复制的 APK 以及本次生成的 metadata 骨架/图标；`fdroid update` 生成的其他派生文件（如按应用缓存的图标副本）不会逐一删除，但恢复后的索引不会再引用它们。

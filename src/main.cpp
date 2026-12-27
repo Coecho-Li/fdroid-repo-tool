@@ -279,6 +279,7 @@ int cmd_release(ConfigLoad& cl, const Options& o, Repo& repo) {
   pi.state = &ri.state;
   pi.metadata = &ri.metadata;
   pi.policy = &cl.cfg.policy;
+  pi.update = &cl.cfg.update;
   PublishPlan plan = build_plan(pi);
   if (!plan.ok) {
     std::cerr << plan.error << "\n";
@@ -287,6 +288,7 @@ int cmd_release(ConfigLoad& cl, const Options& o, Repo& repo) {
   }
 
   std::cout << "\n" << tr("cli.plan") << "\n";
+  std::cout << "  " << tr("publish.full_repo_note") << "\n";
   std::cout << "  " << trf("cli.selected", ri.apks.size()) << "\n";
   for (const auto& cp : plan.copies) {
     std::cout << "  cp  " << cp.src.string() << " -> " << cp.dst.string() << "\n";

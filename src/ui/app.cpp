@@ -383,6 +383,7 @@ Element publish_panel(App& a, int height) {
   lines.push_back(text(trf("publish.confirm", a.selected_apks(),
                            a.repo ? a.repo->name : std::string{})) |
                   bold);
+  lines.push_back(text(tr("publish.full_repo_note")) | dim);
   lines.push_back(separator());
 
   std::string log;
@@ -463,6 +464,7 @@ Element dialog(App& a) {
   lines.push_back(separator());
   lines.push_back(text(trf("ui.confirm_body", a.selected_apks(),
                            a.repo ? a.repo->name : std::string{})));
+  lines.push_back(text(tr("publish.full_repo_note")) | dim);
   if (a.block_count() > 0) {
     lines.push_back(text(tr("ui.need_fix")) | color(Color::Red));
     lines.push_back(text(tr("ui.need_fix_detail")) | dim);
@@ -473,6 +475,7 @@ Element dialog(App& a) {
     pi.state = &a.state;
     pi.metadata = &a.metadata;
     pi.policy = &a.cl.cfg.policy;
+    pi.update = &a.cl.cfg.update;
     PublishPlan plan = build_plan(pi);
     if (plan.needs_replace) {
       lines.push_back(text(tr("publish.confirm_replace")) | color(Color::Yellow));
@@ -521,6 +524,7 @@ void App::start_publish() {
   pi.state = &state;
   pi.metadata = &metadata;
   pi.policy = &cl.cfg.policy;
+  pi.update = &cl.cfg.update;
   PublishPlan plan = build_plan(pi);
   if (!plan.ok) {
     set_status(plan.error);
@@ -532,6 +536,7 @@ void App::start_publish() {
     std::lock_guard<std::mutex> lock(log_mu);
     log_text.clear();
   }
+  append_log("  " + tr("publish.full_repo_note") + "\n");
   for (const auto& cp : plan.copies) {
     append_log("  cp  " + cp.src.string() + " -> " + cp.dst.string() + "\n");
   }

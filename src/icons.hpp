@@ -10,6 +10,7 @@ namespace frt {
 struct IconRequest {
   fs::path apk;
   fs::path out;  // target PNG file, e.g. metadata/<appid>/en-US/icon.png
+  bool overwrite = false;  // replace an existing target (used by refresh_icon)
 };
 
 struct IconOutcome {

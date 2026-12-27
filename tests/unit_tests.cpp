@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cassert>
 #include <cstdlib>
 #include <filesystem>
@@ -452,6 +453,14 @@ void test_config_roundtrip() {
   r.name = "r";
   r.base = fs::path("/tmp/example");
   c.repos.push_back(r);
+  c.policy.refresh_icon = true;
+  c.update.rename_apks = true;
+  c.update.use_date_from_apk = true;
+  c.update.pretty = true;
+  c.update.clean = true;
+  c.update.resize_icons = true;
+  c.update.allow_disabled_algorithms = true;
+  c.update.delete_unknown = true;
   std::string err;
   assert(save_config(c, p, &err));
   ConfigLoad cl = load_config(p);
@@ -459,6 +468,14 @@ void test_config_roundtrip() {
   assert(cl.cfg.repos.size() == 1);
   assert(cl.cfg.repos[0].name == "r");
   assert(cl.cfg.default_repo == "r");
+  assert(cl.cfg.policy.refresh_icon);
+  assert(cl.cfg.update.rename_apks);
+  assert(cl.cfg.update.use_date_from_apk);
+  assert(cl.cfg.update.pretty);
+  assert(cl.cfg.update.clean);
+  assert(cl.cfg.update.resize_icons);
+  assert(cl.cfg.update.allow_disabled_algorithms);
+  assert(cl.cfg.update.delete_unknown);
   fs::remove(p);
 }
 
@@ -531,6 +548,41 @@ void test_publish_plan_and_skeleton() {
   PublishPlan with_icon = build_plan(pi);
   assert(with_icon.icons.empty());
   fs::remove(base / "metadata" / a.package / "en-US" / "icon.jpg");
+
+  // refresh_icon explicitly replaces icon.png, and update switches map to
+  // fdroid update arguments (--icons runs as a separate first command).
+  write_file(base / "metadata" / a.package / "en-US" / "icon.png", "old-icon");
+  Policy refresh_pol = pol;
+  refresh_pol.refresh_icon = true;
+  UpdateConfig upd;
+  upd.rename_apks = true;
+  upd.use_date_from_apk = true;
+  upd.pretty = true;
+  upd.clean = true;
+  upd.resize_icons = true;
+  upd.allow_disabled_algorithms = true;
+  upd.delete_unknown = true;
+  PlanInput upi = pi;
+  upi.policy = &refresh_pol;
+  upi.update = &upd;
+  PublishPlan upd_plan = build_plan(upi);
+  assert(upd_plan.resize_icons);
+  assert(upd_plan.mutates_repo_apks);
+  assert(upd_plan.icons.size() == 1 && upd_plan.icons[0].overwrite);
+  assert(upd_plan.commands.size() == 2);
+  assert(upd_plan.commands[0].argv ==
+         (std::vector<std::string>{"fdroid", "update", "--icons"}));
+  const auto& uargv = upd_plan.commands[1].argv;
+  auto has_arg = [&](const std::string& arg) {
+    return std::find(uargv.begin(), uargv.end(), arg) != uargv.end();
+  };
+  assert(has_arg("--rename-apks"));
+  assert(has_arg("--use-date-from-apk"));
+  assert(has_arg("--pretty"));
+  assert(has_arg("--clean"));
+  assert(has_arg("--allow-disabled-algorithms"));
+  assert(has_arg("--delete-unknown"));
+  fs::remove(base / "metadata" / a.package / "en-US" / "icon.png");
 
   // A successful run creates metadata from the APK values.
   PublishPlan ok = plan;
@@ -684,6 +736,34 @@ void test_verify_entry_and_icon() {
     if (i.code == "verify.entry_ok") saw_entry_ok = true;
   }
   assert(!saw_entry_ok);
+
+  // Post-publish verification is repository-wide: a new index entry for
+  // another app whose APK file is missing must block even when the selected
+  // batch only contains org.example.app.
+  write_file(repo_dir / "entry.jar", "");
+  write_entry_jar(repo_dir / "entry.jar", repo_dir / "entry.json");
+  const std::string index_other =
+      "{\"repo\":{\"timestamp\":123,\"version\":20002,"
+      "\"address\":\"https://example.org/fdroid/repo\"},"
+      "\"packages\":{\"org.example.app\":{\"metadata\":{\"preferredSigner\":\"aa\","
+      "\"icon\":{\"en-US\":{\"name\":\"/org.example.app/en-US/icon.png\","
+      "\"sha256\":\"" + icon_sha + "\",\"size\":9}}},\"versions\":{\"hash\":{"
+      "\"added\":1,\"file\":{\"name\":\"/org.example.app_7.apk\",\"sha256\":\"" +
+      apk_sha + "\",\"size\":9},\"manifest\":{\"versionCode\":7,"
+      "\"versionName\":\"1.0\",\"signer\":{\"sha256\":[\"aa\"]}}}}},"
+      "\"org.other.app\":{\"versions\":{\"h\":{\"added\":1,"
+      "\"file\":{\"name\":\"/org.other.app_1.apk\",\"sha256\":\"deadbeef\","
+      "\"size\":4},\"manifest\":{\"versionCode\":1,\"versionName\":\"1.0\","
+      "\"signer\":{\"sha256\":[\"bb\"]}}}}}}}";
+  write_file(index_path, index_other);
+  const std::string index_other_sha = sha256_file(index_path);
+  const std::string entry_other =
+      "{\"timestamp\":123,\"version\":20002,\"index\":{\"name\":\"/index-v2.json\","
+      "\"sha256\":\"" + index_other_sha + "\",\"size\":" +
+      std::to_string(fs::file_size(index_path)) + "}}";
+  write_file(repo_dir / "entry.json", entry_other);
+  write_entry_jar(repo_dir / "entry.jar", repo_dir / "entry.json");
+  assert(has_blocking(verify_publish(repo, apks, conf, 0)));
   fs::remove_all(base);
 }
 

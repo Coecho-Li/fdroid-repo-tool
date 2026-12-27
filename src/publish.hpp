@@ -25,6 +25,7 @@ struct PlanInput {
   const RepoState* state = nullptr;
   const std::map<std::string, MetadataInfo>* metadata = nullptr;
   const Policy* policy = nullptr;
+  const UpdateConfig* update = nullptr;
 };
 
 struct CopyOp {
@@ -39,6 +40,7 @@ struct IconOp {
   fs::path dst;  // metadata/<appid>/en-US/icon.png
   std::string appid;
   long long version_code = 0;
+  bool overwrite = false;
 };
 
 struct PublishPlan {
@@ -51,6 +53,12 @@ struct PublishPlan {
   // launcher icons to extract into metadata/<appid>/en-US/icon.png
   std::vector<IconOp> icons;
   bool auto_icon = false;
+  bool resize_icons = false;
+  // fdroid update rebuilds the whole repository index; these flags can also
+  // rename or delete APKs outside the selected batch, so rollback snapshots
+  // the repository root files as well.
+  bool mutates_repo_apks = false;
+  bool full_repo_update = true;
   bool needs_replace = false;
   bool signs_unsigned = false;
   int unsigned_count = 0;

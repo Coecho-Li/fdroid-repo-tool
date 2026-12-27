@@ -172,6 +172,19 @@ ConfigLoad load_config(const fs::path& explicit_path) {
       c.policy.allow_replace = boolean(*pol, "allow_replace", c.policy.allow_replace);
       c.policy.create_metadata = boolean(*pol, "create_metadata", c.policy.create_metadata);
       c.policy.auto_icon = boolean(*pol, "auto_icon", c.policy.auto_icon);
+      c.policy.refresh_icon = boolean(*pol, "refresh_icon", c.policy.refresh_icon);
+    }
+
+    if (const toml::table* upd = t["update"].as_table()) {
+      c.update.rename_apks = boolean(*upd, "rename_apks", c.update.rename_apks);
+      c.update.use_date_from_apk =
+          boolean(*upd, "use_date_from_apk", c.update.use_date_from_apk);
+      c.update.pretty = boolean(*upd, "pretty", c.update.pretty);
+      c.update.clean = boolean(*upd, "clean", c.update.clean);
+      c.update.resize_icons = boolean(*upd, "resize_icons", c.update.resize_icons);
+      c.update.allow_disabled_algorithms =
+          boolean(*upd, "allow_disabled_algorithms", c.update.allow_disabled_algorithms);
+      c.update.delete_unknown = boolean(*upd, "delete_unknown", c.update.delete_unknown);
     }
 
     if (const toml::table* web = t["web"].as_table()) {
@@ -285,6 +298,16 @@ std::string config_to_string(const Config& cfg) {
   os << "allow_replace = " << (cfg.policy.allow_replace ? "true" : "false") << "\n";
   os << "create_metadata = " << (cfg.policy.create_metadata ? "true" : "false") << "\n";
   os << "auto_icon = " << (cfg.policy.auto_icon ? "true" : "false") << "\n";
+  os << "refresh_icon = " << (cfg.policy.refresh_icon ? "true" : "false") << "\n";
+  os << "\n[update]\n";
+  os << "rename_apks = " << (cfg.update.rename_apks ? "true" : "false") << "\n";
+  os << "use_date_from_apk = " << (cfg.update.use_date_from_apk ? "true" : "false") << "\n";
+  os << "pretty = " << (cfg.update.pretty ? "true" : "false") << "\n";
+  os << "clean = " << (cfg.update.clean ? "true" : "false") << "\n";
+  os << "resize_icons = " << (cfg.update.resize_icons ? "true" : "false") << "\n";
+  os << "allow_disabled_algorithms = "
+     << (cfg.update.allow_disabled_algorithms ? "true" : "false") << "\n";
+  os << "delete_unknown = " << (cfg.update.delete_unknown ? "true" : "false") << "\n";
   os << "\n[ui]\n";
   os << "detail = " << quote(cfg.ui.detail) << "\n";
   os << "unchanged_fold = " << cfg.ui.unchanged_fold << "\n";

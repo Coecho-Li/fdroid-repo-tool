@@ -86,6 +86,7 @@ PublishOutcome publish_selected(const Repo& repo, const Config& cfg,
   pi.state = &state;
   pi.metadata = &metadata;
   pi.policy = &cfg.policy;
+  pi.update = &cfg.update;
   PublishPlan plan = build_plan(pi);
   if (!plan.ok) {
     out.error = plan.error;
@@ -95,6 +96,7 @@ PublishOutcome publish_selected(const Repo& repo, const Config& cfg,
   }
 
   log(tr("cli.plan") + "\n");
+  log("  " + tr("publish.full_repo_note") + "\n");
   for (const auto& cp : plan.copies) {
     log("  cp  " + cp.src.string() + " -> " + cp.dst.string() + "\n");
   }
