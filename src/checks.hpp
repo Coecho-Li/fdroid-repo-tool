@@ -19,6 +19,9 @@ struct CheckInput {
 std::vector<Issue> run_checks(const CheckInput& in);
 bool has_blocking(const std::vector<Issue>& issues);
 int count_issues(const std::vector<Issue>& issues, Severity sev);
+// Localized actionable remediation for a blocking issue; empty for non-block
+// issues or unknown codes (falls back to a generic suggestion for blocks).
+std::string issue_suggestion(const Issue& issue);
 
 inline Severity policy_severity(const std::string& v, Severity fallback) {
   if (v == "error") return Severity::Block;

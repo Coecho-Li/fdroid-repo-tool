@@ -130,7 +130,7 @@ max_upload_files = 64        # 单次上传的文件数量上限
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {
@@ -333,8 +333,11 @@ max_upload_files = 64        # 单次上传的文件数量上限
 APK 对象和 issue 对象在各端点间共用：
 
 ```json
-{"severity": "warn", "code": "file_name", "message": "...", "detail": "", "file": "..."}
+{"severity": "warn", "code": "file_name", "message": "...", "detail": "", "file": "...", "suggestion": ""}
 ```
+
+`suggestion` 为阻塞项（`severity == "block"`）提供本地化的可执行修复建议，其他
+级别为空字符串。
 
 创建预览：
 

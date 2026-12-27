@@ -687,6 +687,22 @@ void test_verify_entry_and_icon() {
   fs::remove_all(base);
 }
 
+void test_issue_suggestions() {
+  Issue block{Severity::Block, "apk.unsigned", "unsigned", "", {}};
+  Issue warn{Severity::Warn, "apk.unsigned", "unsigned", "", {}};
+  Issue unknown{Severity::Block, "unknown.code", "msg", "", {}};
+  Issue verify{Severity::Block, "verify.entry_jar_mismatch", "msg", "", {}};
+  assert(issue_suggestion(warn).empty());
+  assert(!issue_suggestion(block).empty());
+  assert(!issue_suggestion(unknown).empty());
+  assert(!issue_suggestion(verify).empty());
+  set_language_setting("en-US");
+  assert(issue_suggestion(block).find("apksigner") != std::string::npos);
+  set_language_setting("zh-CN");
+  assert(issue_suggestion(block).find("apksigner") != std::string::npos);
+  set_language_setting("auto");
+}
+
 }  // namespace
 
 void test_exec_streams() {
@@ -722,6 +738,7 @@ int main() {
   test_publish_plan_and_skeleton();
   test_verify_entry_and_icon();
   test_config_roundtrip();
+  test_issue_suggestions();
   std::cout << "unit tests passed\n";
   return 0;
 }

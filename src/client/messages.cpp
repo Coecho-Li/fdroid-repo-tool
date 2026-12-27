@@ -297,6 +297,7 @@ constexpr Ent kTable[] = {
     {"c.preview.replace_disabled", "同版本覆盖未启用（allow_replace=false）",
      "same-version replacement is disabled (allow_replace=false)"},
     {"c.preview.warnings", "警告:", "Warnings:"},
+    {"c.preview.suggestion", "修复建议: {}", "Suggestion: {}"},
     {"c.preview.checks", "检查: {} 正常, {} 警告, {} 阻塞",
      "Checks: {} ok, {} warning(s), {} blocking"},
     {"c.preview.preflight", "预检:", "Preflight:"},

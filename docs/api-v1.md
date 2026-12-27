@@ -147,7 +147,7 @@ is omitted when empty. Status codes:
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {
@@ -359,8 +359,11 @@ hour after creation and is consumed by a successful publish start.
 APK objects (in `apks` arrays) and issue objects are shared across endpoints:
 
 ```json
-{"severity": "warn", "code": "file_name", "message": "...", "detail": "", "file": "..."}
+{"severity": "warn", "code": "file_name", "message": "...", "detail": "", "file": "...", "suggestion": ""}
 ```
+
+`suggestion` contains a localized actionable remediation for blocking
+(`severity == "block"`) issues and is an empty string otherwise.
 
 Creating previews:
 
