@@ -445,6 +445,81 @@ void test_publish_rollback() {
   fs::remove_all(base);
 }
 
+void test_duplicate_repo_apk_plan() {
+  fs::path base = make_tmp("dup");
+  Repo repo;
+  repo.name = "t";
+  repo.base = base;
+  write_file(base / "src.apk", "apk-bytes");
+
+  ApkInfo a;
+  a.path = base / "src.apk";
+  a.package = "org.example.app";
+  a.version_code = 7;
+  a.version_name = "1.0";
+  a.sha256 = sha256_file(a.path);
+  a.size = file_size_of(a.path);
+  a.signature_ok = true;
+  a.v1_signed = true;
+  a.signer = "aa";
+  a.signers = {"aa"};
+  std::vector<ApkInfo> apks{a};
+  MetadataInfo m;
+  m.appid = a.package;
+  m.exists = true;
+  m.ok = true;
+  std::map<std::string, MetadataInfo> meta{{a.package, m}};
+  Policy pol;
+  pol.auto_icon = false;
+  PlanInput pi;
+  pi.repo = repo;
+  pi.apks = &apks;
+  pi.metadata = &meta;
+  pi.policy = &pol;
+
+  const fs::path repo_dir = base / "repo";
+  const fs::path canonical = repo_dir / "org.example.app_7.apk";
+  const fs::path long_name = repo_dir / "org.example.app_7_66587ee.apk";
+
+  // An identical old long-name file already exists: do not create a second
+  // copy (fdroid update would report a duplicate hash).
+  write_file(long_name, "apk-bytes");
+  PublishPlan p1 = build_plan(pi);
+  assert(p1.ok && p1.copies.empty() && p1.removals.empty());
+
+  // Canonical + long identical files: skip copy and schedule the redundant
+  // long-name duplicate for removal.
+  write_file(canonical, "apk-bytes");
+  PublishPlan p2 = build_plan(pi);
+  assert(p2.ok && p2.copies.empty());
+  assert(p2.removals.size() == 1 && p2.removals[0].filename() == long_name.filename());
+
+  auto sink = [](std::string_view) {};
+  PublishPlan fail = p2;
+  fail.commands.clear();
+  fail.commands.push_back(Command{{"sh", "-c", "exit 3"}, "fail", false, {}});
+  ExecResult bad = execute_plan(fail, apks, repo, FdroidConfig{}, sink);
+  assert(!bad.all_ok && bad.rolled_back);
+  assert(fs::exists(long_name) && fs::exists(canonical));
+
+  PublishPlan good = p2;
+  good.commands.clear();
+  good.commands.push_back(Command{{"sh", "-c", "true"}, "ok", false, {}});
+  ExecResult ok = execute_plan(good, apks, repo, FdroidConfig{}, sink);
+  assert(ok.all_ok);
+  assert(!fs::exists(long_name) && fs::exists(canonical));
+
+  // Canonical exists with old content while an identical new copy sits under
+  // the long name: overwrite canonical and drop the stale duplicate.
+  write_file(long_name, "apk-bytes");
+  write_file(canonical, "old-bytes");
+  PublishPlan p3 = build_plan(pi);
+  assert(p3.ok && p3.copies.size() == 1);
+  assert(p3.copies[0].dst == canonical);
+  assert(p3.removals.size() == 1 && p3.removals[0].filename() == long_name.filename());
+  fs::remove_all(base);
+}
+
 void test_config_roundtrip() {
   fs::path p = fs::temp_directory_path() / "frt-test-config.toml";
   Config c;
@@ -817,6 +892,7 @@ int main() {
   test_metadata_skeleton();
   test_publish_plan_and_skeleton();
   test_verify_entry_and_icon();
+  test_duplicate_repo_apk_plan();
   test_config_roundtrip();
   test_issue_suggestions();
   std::cout << "unit tests passed\n";

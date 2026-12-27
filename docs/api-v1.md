@@ -166,7 +166,7 @@ is omitted when empty. Status codes:
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {
@@ -429,6 +429,7 @@ All return `201 Created`, `Location: /api/v1/previews/{preview_id}`, with:
   "commands": [{"display": "fdroid update", "argv": ["fdroid", "update"], "destructive": false}],
   "copies": [{"src": "...", "dst": "...", "appid": "org.example.app", "version_code": 42}],
   "create_metadata": [],
+  "removals": [],
   "icons": [{"appid": "org.example.app", "src": "...", "dst": "..."}],
   "signs_unsigned": false,
   "unsigned_count": 0,
@@ -443,6 +444,7 @@ All return `201 Created`, `Location: /api/v1/previews/{preview_id}`, with:
 - `replace` is true when the plan replaces an existing version; the publish
   confirmation must type `confirm_text` (the repository name) as `typed`.
 - `warnings` de-duplicates warning messages.
+- `removals` lists redundant repository APK paths (old files byte-identical to a selected APK) that are removed before publishing and restored from backup on failure. When an identical APK already exists in the repository (for example an old `<appid>_<versionCode>_<signer>.apk`), it is not copied again and has no entry in `copies`.
 - `full_repo_update` is always `true`: `fdroid update` rebuilds the whole
   repository index; `diff` shows the changes added by this publish and the
   post-publish `verify` checks the entire repository.

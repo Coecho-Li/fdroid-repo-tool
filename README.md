@@ -1,6 +1,6 @@
 # fdroid-repo-tool
 
-版本：**0.2.5**
+版本：**0.2.6**
 
 F-Droid 仓库的**发布前置闸门**：扫描 APK 产物目录 → 校验 APK 与 `metadata/` → 预检 fdroidserver 工作目录 → 预览 `index-v2.json` 变更 → 确认 → 按需生成 metadata 骨架/图标 → 执行 `fdroid update` → 发布后回读索引核对。
 
@@ -75,7 +75,7 @@ verify：回读 index-v2.json、entry.json、entry.jar、diff 与图标，核对
 
 依赖：C++20 编译器、CMake ≥ 3.16、`fdroidserver`、`apksigner`、`python3` + PyYAML + Pillow + androguard、JDK。
 
-Debian trixie / Ubuntu 26.04 resolute（CI 在 `debian:trixie` 中构建一套共享包，并在两个发行版中校验依赖；两套 tar 内容完全一致，便于 reprepro 共享 pool）：
+Debian trixie / Ubuntu 26.04 resolute（CI 只在 `debian:trixie` 中构建一套共享包，并在两个发行版中校验依赖；只发布一个 tar，便于 reprepro 共享 pool）：
 
 ```bash
 sudo apt install build-essential cmake libftxui-dev libtomlplusplus-dev fdroidserver apksigner \
@@ -92,12 +92,11 @@ cmake --build build --target package   # 生成 .deb
 scripts/make-release.sh                # 用 debian/ 生成 fdroid-repo-tool 和 fdroid-repo-client 两个 deb、源码包和裸二进制
 ```
 
-CI 在 `debian:trixie` 里为 amd64/arm64 各构建一次，随后在 `debian:trixie` 和 `ubuntu:resolute` 容器里用 `apt-get install --dry-run` 解析该 `.deb` 集（含 `fdroid-repo-client`）的依赖；依赖解析不过就不会发布。发布产物只包含两个用于导入 APT 仓库的压缩包（不再单独发布 `.deb` 或裸二进制）：
+CI 只在 `debian:trixie` 里为 amd64/arm64 各构建一次，随后在 `debian:trixie` 和 `ubuntu:resolute` 容器里用 `apt-get install --dry-run` 解析该 `.deb` 集（含 `fdroid-repo-client`）的依赖；依赖解析不过就不会发布。发布产物只包含一个用于导入 APT 仓库的压缩包（不再单独发布 `.deb` 或裸二进制）：
 
-- `fdroid-repo-tool_<版本>_apt-repo.tar.gz`：Debian trixie 仓库导入包集
-- `fdroid-repo-tool_<版本>_ubuntu-resolute-repo.tar.gz`：Ubuntu resolute 仓库导入包集
+- `fdroid-repo-tool_<版本>_apt-repo.tar.gz`：包含 amd64 + arm64 `.deb`、源码包、`.buildinfo`、README/LICENSE 和内部 `SHA256SUMS`
 
-两个 tar 的内容完全相同（同一套 amd64 + arm64 `.deb`、源码包、`.buildinfo`、README/LICENSE 和内部 `SHA256SUMS`）。这样在同一个 reprepro 实例里先导入 resolute 再导入 trixie（或反过来）时，pool 中同名文件的内容一致，不会出现 `Already existing files ... got ...` 哈希冲突；同时每个 tar 也能单独上传到只接受对应发行版 bundle 的发布工具。另有 `sha256sums.txt` 校验两个压缩包。
+另有 `sha256sums.txt` 校验压缩包。同一个包集可直接用于 trixie 和 resolute 的 reprepro 仓库，共享 pool 不会出现同名文件哈希冲突。
 
 ## 4. 配置
 
