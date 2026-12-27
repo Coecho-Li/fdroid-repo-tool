@@ -150,6 +150,19 @@ void write_file(const fs::path& p, const std::string& text) {
   assert(out.good());
 }
 
+void write_entry_jar(const fs::path& jar, const fs::path& entry_json) {
+  const char* script =
+      "import sys, zipfile, pathlib\n"
+      "data = pathlib.Path(sys.argv[2]).read_bytes()\n"
+      "with zipfile.ZipFile(sys.argv[1], 'w') as z:\n"
+      "    z.writestr('entry.json', data)\n"
+      "    z.writestr('META-INF/MANIFEST.MF', 'Manifest-Version: 1.0\\n')\n"
+      "    z.writestr('META-INF/TEST.SF', 'Signature-Version: 1.0\\n')\n"
+      "    z.writestr('META-INF/TEST.RSA', b'placeholder')\n";
+  auto r = run_capture({"python3", "-c", script, jar.string(), entry_json.string()});
+  assert(r.exit_code == 0);
+}
+
 void test_metadata_save() {
   fs::path base = make_tmp("metasave");
   Repo repo;
@@ -201,6 +214,30 @@ void test_metadata_save() {
   std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
   assert(text.find("CustomField") != std::string::npos);
   assert(text.find("Binaries") != std::string::npos);
+
+  // Raw upload: exact content is preserved, invalid YAML is rejected without
+  // touching the existing file.
+  const std::string raw =
+      "# upload comment\nName: Raw Name\nCustomField: keep-me\n";
+  assert(save_metadata_raw(repo, "org.example.app", raw, &err));
+  {
+    std::ifstream in(file);
+    std::string got((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    assert(got == raw);
+  }
+  std::string before;
+  {
+    std::ifstream in(file);
+    before.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  }
+  assert(before == raw);
+  assert(!save_metadata_raw(repo, "org.example.app", "- not\n- a mapping\n", &err));
+  assert(!err.empty());
+  {
+    std::ifstream in(file);
+    std::string got((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    assert(got == before);
+  }
   fs::remove_all(base);
 }
 
@@ -425,6 +462,231 @@ void test_config_roundtrip() {
   fs::remove(p);
 }
 
+void test_metadata_skeleton() {
+  fs::path base = make_tmp("skeleton");
+  Repo repo;
+  repo.name = "t";
+  repo.base = base;
+  std::string err;
+  std::vector<SkeletonBuild> builds{{7, "1.0"}, {12, "2.0"}, {7, "1.0"}};
+  assert(write_metadata_skeleton(repo, "org.example.app", "Example App", builds, &err));
+  MetadataInfo m = load_metadata(repo, "org.example.app");
+  assert(m.ok && m.exists);
+  assert(m.get("Name") == "Example App");
+  assert(m.builds.size() == 2);
+  assert(m.builds[0].version_code == 12);
+  assert(m.builds[0].version_name == "2.0");
+  assert(m.builds[1].version_code == 7);
+  assert(m.get("CurrentVersionCode") == "12");
+  std::ifstream in(metadata_path(repo, "org.example.app"));
+  std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+  assert(text.find("Builds:") != std::string::npos);
+  assert(text.find("License:") == std::string::npos);
+  // Existing metadata must never be overwritten.
+  assert(!write_metadata_skeleton(repo, "org.example.app", "Other", builds, &err));
+  fs::remove_all(base);
+}
+
+void test_publish_plan_and_skeleton() {
+  fs::path base = make_tmp("plan");
+  Repo repo;
+  repo.name = "t";
+  repo.base = base;
+  write_file(base / "src.apk", "apk-bytes");
+
+  ApkInfo a;
+  a.path = base / "src.apk";
+  a.package = "org.example.app";
+  a.version_code = 7;
+  a.version_name = "1.0";
+  a.label = "Example App";
+  a.sha256 = sha256_file(a.path);
+  a.size = file_size_of(a.path);
+  a.signature_ok = true;
+  a.v1_signed = true;
+  a.signer = "aa";
+  a.signers = {"aa"};
+  std::vector<ApkInfo> apks{a};
+
+  MetadataInfo missing;
+  missing.appid = a.package;
+  missing.exists = false;
+  std::map<std::string, MetadataInfo> meta{{a.package, missing}};
+  Policy pol;
+  pol.create_metadata = true;
+  pol.auto_icon = true;
+  PlanInput pi;
+  pi.repo = repo;
+  pi.apks = &apks;
+  pi.metadata = &meta;
+  pi.policy = &pol;
+  PublishPlan plan = build_plan(pi);
+  assert(plan.ok);
+  assert(plan.create_metadata.size() == 1 && plan.create_metadata[0] == a.package);
+  assert(plan.icons.size() == 1);
+  assert(plan.icons[0].dst == base / "metadata" / a.package / "en-US" / "icon.png");
+
+  // An existing localized icon (any accepted extension) is never overwritten.
+  write_file(base / "metadata" / a.package / "en-US" / "icon.jpg", "custom");
+  PublishPlan with_icon = build_plan(pi);
+  assert(with_icon.icons.empty());
+  fs::remove(base / "metadata" / a.package / "en-US" / "icon.jpg");
+
+  // A successful run creates metadata from the APK values.
+  PublishPlan ok = plan;
+  ok.icons.clear();
+  ok.commands.clear();
+  ok.commands.push_back(Command{{"sh", "-c", "true"}, "ok", false, {}});
+  FdroidConfig conf;
+  auto sink = [](std::string_view) {};
+  ExecResult er = execute_plan(ok, apks, repo, conf, sink);
+  assert(er.all_ok);
+  MetadataInfo created = load_metadata(repo, a.package);
+  assert(created.ok && created.exists);
+  assert(created.get("Name") == "Example App");
+  assert(created.builds.size() == 1 && created.builds[0].version_code == 7);
+
+  // A failed icon extraction is only a warning; the publish still succeeds.
+  fs::remove(metadata_path(repo, a.package));
+  PublishPlan icon_warn = ok;
+  icon_warn.icons = {plan.icons[0]};
+  icon_warn.icons[0].src = base / "missing.apk";
+  std::string icon_log;
+  ExecResult warned = execute_plan(
+      icon_warn, apks, repo, conf,
+      [&](std::string_view text) { icon_log.append(text.data(), text.size()); });
+  assert(warned.all_ok);
+  assert(icon_log.find("[WARN]") != std::string::npos);
+  assert(!fs::exists(plan.icons[0].dst));
+
+  // A failed run removes the skeleton it generated.
+  fs::remove(metadata_path(repo, a.package));
+  PublishPlan fail = ok;
+  fail.commands.clear();
+  fail.commands.push_back(Command{{"sh", "-c", "exit 3"}, "fail", false, {}});
+  ExecResult bad = execute_plan(fail, apks, repo, conf, sink);
+  assert(!bad.all_ok && bad.rolled_back);
+  assert(!fs::exists(metadata_path(repo, a.package)));
+
+  // A post-publish verification failure rolls the release back as well.
+  fs::remove(metadata_path(repo, a.package));
+  fs::remove(plan.copies[0].dst);
+  PublishPlan verify_fail = ok;
+  ExecResult vbad = execute_plan(
+      verify_fail, apks, repo, conf, sink,
+      []() {
+        return std::vector<Issue>{
+            Issue{Severity::Block, "verify.test", "forced verify failure", "", {}}};
+      });
+  assert(!vbad.all_ok && vbad.rolled_back && !vbad.verify.empty());
+  assert(!fs::exists(metadata_path(repo, a.package)));
+  assert(!fs::exists(plan.copies[0].dst));
+  fs::remove_all(base);
+}
+
+void test_verify_entry_and_icon() {
+  fs::path base = make_tmp("verify");
+  Repo repo;
+  repo.name = "t";
+  repo.base = base;
+  fs::path repo_dir = base / "repo";
+  fs::path apk = repo_dir / "org.example.app_7.apk";
+  fs::path icon = repo_dir / "org.example.app" / "en-US" / "icon.png";
+  fs::path diff = repo_dir / "diff" / "123.json";
+  write_file(apk, "apk-bytes");
+  write_file(icon, "png-bytes");
+  write_file(diff, "{\"repo\":{}}");
+  const std::string apk_sha = sha256_file(apk);
+  const std::string icon_sha = sha256_file(icon);
+  const std::string diff_sha = sha256_file(diff);
+  const std::string index =
+      "{\"repo\":{\"timestamp\":123,\"version\":20002,\"address\":\"https://example.org/fdroid/repo\"},"
+      "\"packages\":{\"org.example.app\":{\"metadata\":{\"preferredSigner\":\"aa\","
+      "\"icon\":{\"en-US\":{\"name\":\"/org.example.app/en-US/icon.png\",\"sha256\":\"" +
+      icon_sha + "\",\"size\":9}}},\"versions\":{\"hash\":{\"added\":1,"
+      "\"file\":{\"name\":\"/org.example.app_7.apk\",\"sha256\":\"" +
+      apk_sha + "\",\"size\":9},\"manifest\":{\"versionCode\":7,\"versionName\":\"1.0\","
+      "\"signer\":{\"sha256\":[\"aa\"]}}}}}}}";
+  fs::path index_path = repo_dir / "index-v2.json";
+  write_file(index_path, index);
+  const std::string index_sha = sha256_file(index_path);
+  const std::string entry_json =
+      "{\"timestamp\":123,\"version\":20002,\"index\":{\"name\":\"/index-v2.json\","
+      "\"sha256\":\"" + index_sha + "\",\"size\":" +
+      std::to_string(fs::file_size(index_path)) +
+      "},\"diffs\":{\"1\":{\"name\":\"/diff/123.json\",\"sha256\":\"" + diff_sha +
+      "\",\"size\":11}}}";
+  write_file(repo_dir / "entry.json", entry_json);
+  write_entry_jar(repo_dir / "entry.jar", repo_dir / "entry.json");
+
+  ApkInfo a;
+  a.path = apk;
+  a.package = "org.example.app";
+  a.version_code = 7;
+  a.version_name = "1.0";
+  a.sha256 = apk_sha;
+  a.size = 9;
+  a.signature_ok = true;
+  a.v1_signed = true;
+  a.signer = "aa";
+  a.signers = {"aa"};
+  std::vector<ApkInfo> apks{a};
+  FdroidConfig conf;
+  conf.values["repo_url"] = "https://example.org/fdroid/repo";
+
+  RepoState st = load_repo_state(repo);
+  assert(st.ok && st.exists);
+  assert(st.apps[a.package].icons.size() == 1);
+  assert(st.apps[a.package].icons[0].locale == "en-US");
+  assert(st.apps[a.package].icons[0].file_name == "org.example.app/en-US/icon.png");
+
+  auto clean = verify_publish(repo, apks, conf, 0);
+  assert(!has_blocking(clean));
+
+  // entry.jar must contain the same entry.json that is on disk.
+  fs::path wrong_entry = base / "wrong-entry.json";
+  write_file(wrong_entry, "{\"timestamp\":1}");
+  write_entry_jar(repo_dir / "entry.jar", wrong_entry);
+  assert(has_blocking(verify_publish(repo, apks, conf, 0)));
+  write_entry_jar(repo_dir / "entry.jar", repo_dir / "entry.json");
+
+  // Paths in entry.json must not escape the repository directory.
+  const std::string escape_entry =
+      "{\"timestamp\":123,\"version\":20002,\"index\":{\"name\":\"../outside.json\","
+      "\"sha256\":\"" + index_sha + "\",\"size\":1}}";
+  write_file(repo_dir / "entry.json", escape_entry);
+  write_entry_jar(repo_dir / "entry.jar", repo_dir / "entry.json");
+  assert(has_blocking(verify_publish(repo, apks, conf, 0)));
+  write_file(repo_dir / "entry.json", entry_json);
+  write_entry_jar(repo_dir / "entry.jar", repo_dir / "entry.json");
+
+  // A stale entry.json hash must block verification.
+  write_file(repo_dir / "entry.json",
+             "{\"timestamp\":123,\"version\":20002,\"index\":{\"name\":\"/index-v2.json\","
+             "\"sha256\":\"deadbeef\",\"size\":" +
+             std::to_string(fs::file_size(index_path)) + "}}");
+  assert(has_blocking(verify_publish(repo, apks, conf, 0)));
+
+  // Restore entry.json and entry.jar, then tamper with the icon file.
+  write_file(repo_dir / "entry.json", entry_json);
+  write_entry_jar(repo_dir / "entry.jar", repo_dir / "entry.json");
+  write_file(icon, "changed!");
+  assert(has_blocking(verify_publish(repo, apks, conf, 0)));
+
+  // Restore the icon, then drop entry.jar.  A missing entry.jar must block and
+  // must not also report entry.json as verified.
+  write_file(icon, "png-bytes");
+  fs::remove(repo_dir / "entry.jar");
+  auto missing_jar = verify_publish(repo, apks, conf, 0);
+  assert(has_blocking(missing_jar));
+  bool saw_entry_ok = false;
+  for (const auto& i : missing_jar) {
+    if (i.code == "verify.entry_ok") saw_entry_ok = true;
+  }
+  assert(!saw_entry_ok);
+  fs::remove_all(base);
+}
+
 }  // namespace
 
 void test_exec_streams() {
@@ -456,6 +718,9 @@ int main() {
   test_metadata_save();
   test_web_http();
   test_publish_rollback();
+  test_metadata_skeleton();
+  test_publish_plan_and_skeleton();
+  test_verify_entry_and_icon();
   test_config_roundtrip();
   std::cout << "unit tests passed\n";
   return 0;

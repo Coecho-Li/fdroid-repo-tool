@@ -56,13 +56,13 @@ esac
 ( cd "$ALL_STAGE" && tar -czf "$ALL_TAR" ./* )
 
 cp "${debs[@]}" "$DIST"/
-for f in "$SRC"/fdroid-repo-tool-*-linux-*; do
+for f in "$SRC"/fdroid-repo-tool-*-linux-* "$SRC"/fdroid-repo-client-*-linux-*; do
   [ -f "$f" ] && cp "$f" "$DIST"/
 done
 
 cd "$DIST"
 files=(./*.deb ./*.tar ./*.tar.gz)
-for f in ./fdroid-repo-tool-*-linux-*; do
+for f in ./fdroid-repo-tool-*-linux-* ./fdroid-repo-client-*-linux-*; do
   [ -f "$f" ] && files+=("$f")
 done
 sha256sum "${files[@]}" > sha256sums.txt

@@ -1,0 +1,95 @@
+# bash completion for fdroid-repo-client
+# Installed as /usr/share/bash-completion/completions/fdroid-repo-client
+
+_fdroid_repo_client_global_opts="-s --server -c --config --lang --json --no-notify -q --quiet --non-interactive --script --show-unchanged -V --version -h --help"
+_fdroid_repo_client_commands="info repos apps app upload uploads upload-show preview publish job metadata menu help"
+_fdroid_repo_client_metadata_opts="--name --summary --description --license --categories --source-code --issue-tracker --website --author-name --version-code --version-name"
+_fdroid_repo_client_value_opts="--server -s --config -c --lang --app --appids --version-code --upload --preview --typed ${_fdroid_repo_client_metadata_opts}"
+
+_fdroid_repo_client_complete_files() {
+  local cur="$1"
+  COMPREPLY=()
+  local IFS=$'\n'
+  COMPREPLY=( $(compgen -f -- "$cur") )
+  compopt -o filenames 2>/dev/null || true
+}
+
+_fdroid_repo_client() {
+  local cur="${COMP_WORDS[COMP_CWORD]}"
+  local prev=""
+  if (( COMP_CWORD > 0 )); then prev="${COMP_WORDS[COMP_CWORD-1]}"; fi
+  COMPREPLY=()
+
+  if [[ "$cur" == --config=* ]]; then
+    local val="${cur#--config=}" m
+    local -a matches=()
+    local IFS=$'\n'
+    matches=( $(compgen -f -- "$val") )
+    for m in "${matches[@]}"; do COMPREPLY+=("--config=$m"); done
+    compopt -o filenames 2>/dev/null || true
+    return
+  fi
+
+  case "$prev" in
+    --config|-c) _fdroid_repo_client_complete_files "$cur"; return ;;
+    --lang) COMPREPLY=( $(compgen -W "zh-CN en-US auto" -- "$cur") ); return ;;
+    --server|-s|--app|--appids|--version-code|--upload|--preview|--typed|--name|--summary|--description|--license|--categories|--source-code|--issue-tracker|--website|--author-name|--version-name) return ;;
+  esac
+
+  local -a pos=()
+  local skip=0 i w
+  for ((i=1; i<COMP_CWORD; i++)); do
+    w="${COMP_WORDS[i]}"
+    if (( skip )); then skip=0; continue; fi
+    case "$w" in
+      --server|-s|--config|-c|--lang|--app|--appids|--version-code|--upload|--preview|--typed|--name|--summary|--description|--license|--categories|--source-code|--issue-tracker|--website|--author-name|--version-name)
+        skip=1 ;;
+      -*) ;;
+      *) pos+=("$w") ;;
+    esac
+  done
+  local cmd="${pos[0]:-}"
+  local sub="${pos[1]:-}"
+
+  if [[ "$cur" == -* ]]; then
+    local opts="$_fdroid_repo_client_global_opts"
+    case "$cmd" in
+      preview)
+        if [[ "$sub" == "show" ]]; then :; else opts+=" --app --appids --version-code"; fi ;;
+      publish) opts+=" --upload --preview --app --appids --version-code --yes --ack --dry-run --typed" ;;
+      job) opts+=" --follow" ;;
+      metadata)
+        if [[ "$sub" == "edit" ]]; then opts+=" $_fdroid_repo_client_metadata_opts"; fi ;;
+    esac
+    COMPREPLY=( $(compgen -W "$opts" -- "$cur") )
+    return
+  fi
+
+  case "$cmd" in
+    "")
+      COMPREPLY=( $(compgen -W "$_fdroid_repo_client_commands" -- "$cur") )
+      ;;
+    help)
+      if (( ${#pos[@]} == 1 )); then
+        COMPREPLY=( $(compgen -W "$_fdroid_repo_client_commands" -- "$cur") )
+      fi
+      ;;
+    upload|publish)
+      _fdroid_repo_client_complete_files "$cur"
+      ;;
+    metadata)
+      if (( ${#pos[@]} == 1 )); then
+        COMPREPLY=( $(compgen -W "show edit upload" -- "$cur") )
+      elif [[ "$sub" == "upload" && ${#pos[@]} -eq 3 ]]; then
+        _fdroid_repo_client_complete_files "$cur"
+      fi
+      ;;
+    preview)
+      if (( ${#pos[@]} == 1 )); then
+        COMPREPLY=( $(compgen -W "show" -- "$cur") )
+      fi
+      ;;
+  esac
+}
+
+complete -F _fdroid_repo_client fdroid-repo-client

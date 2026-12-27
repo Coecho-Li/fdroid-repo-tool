@@ -22,12 +22,18 @@ target_sdk = "warn"
 metadata_build = "warn"
 allow_replace = false
 create_metadata = false
+auto_icon = true
 
 [ui]
 detail = "normal"
 unchanged_fold = 15
 language = "auto"
 show_unchanged = true
+
+[web]
+listen = "127.0.0.1:8080"
+max_upload_mb = 256
+max_upload_files = 64
 
 [[repo]]
 name = "spark"

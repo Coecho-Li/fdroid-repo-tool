@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(fdroid-repo-tool VERSION 0.1.1 LANGUAGES CXX)
+project(fdroid-repo-tool VERSION 0.2.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -46,6 +46,7 @@ add_library(frt_core STATIC
   src/diff.cpp
   src/publish.cpp
   src/release.cpp
+  src/icons.cpp
   src/exec.cpp
 )
 target_include_directories(frt_core PUBLIC src)
@@ -56,8 +57,32 @@ add_library(frt_web STATIC
   src/web/http.cpp
   src/web/pages.cpp
   src/web/app.cpp
+  src/web/api.cpp
 )
 target_link_libraries(frt_web PUBLIC frt_core Threads::Threads)
+target_compile_definitions(frt_web PRIVATE FRT_VERSION="${PROJECT_VERSION}")
+
+add_library(frt_client_core STATIC
+  src/i18n.cpp
+  src/json.cpp
+  src/client/http.cpp
+  src/client/api.cpp
+  src/client/config.cpp
+  src/client/messages.cpp
+  src/client/notify.cpp
+  src/client/render.cpp
+)
+target_include_directories(frt_client_core PUBLIC src
+  $<TARGET_PROPERTY:tomlplusplus::tomlplusplus,INTERFACE_INCLUDE_DIRECTORIES>)
+# The client uses toml++ in header-only mode so the binary stays independent
+# of libtomlplusplus (keep only the C++ runtime in its shared dependencies).
+target_compile_definitions(frt_client_core PUBLIC TOML_HEADER_ONLY=1)
+
+add_executable(fdroid-repo-client
+  src/client/main.cpp
+)
+target_link_libraries(fdroid-repo-client PRIVATE frt_client_core)
+target_compile_definitions(fdroid-repo-client PRIVATE FRT_VERSION="${PROJECT_VERSION}")
 
 add_executable(fdroid-repo-tool
   src/main.cpp
@@ -74,7 +99,9 @@ target_compile_definitions(fdroid-repo-tool PRIVATE FRT_VERSION="${PROJECT_VERSI
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(frt_core PRIVATE -Wall -Wextra)
   target_compile_options(frt_web PRIVATE -Wall -Wextra)
+  target_compile_options(frt_client_core PRIVATE -Wall -Wextra)
   target_compile_options(fdroid-repo-tool PRIVATE -Wall -Wextra)
+  target_compile_options(fdroid-repo-client PRIVATE -Wall -Wextra)
 endif()
 
 enable_testing()
@@ -83,16 +110,41 @@ target_link_libraries(frt_tests PRIVATE frt_web)
 # The unit tests use assert(); do not let a Release build compile them out.
 target_compile_options(frt_tests PRIVATE -UNDEBUG)
 add_test(NAME unit COMMAND frt_tests)
+add_executable(frt_client_tests tests/client_unit_tests.cpp)
+target_link_libraries(frt_client_tests PRIVATE frt_client_core)
+target_compile_options(frt_client_tests PRIVATE -UNDEBUG)
+add_test(NAME client_unit COMMAND frt_client_tests)
 add_test(NAME integration COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration.sh $<TARGET_FILE:fdroid-repo-tool>)
 add_test(NAME integration_unsigned COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration-unsigned.sh $<TARGET_FILE:fdroid-repo-tool>)
+add_test(NAME integration_prep COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration-prep.sh $<TARGET_FILE:fdroid-repo-tool>)
+add_test(NAME integration_api COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration-api.sh $<TARGET_FILE:fdroid-repo-tool> $<TARGET_FILE:fdroid-repo-client>)
+add_test(NAME completion_smoke COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/completion_smoke.sh)
 
 # --- install / packaging ----------------------------------------------------
 include(GNUInstallDirs)
 install(TARGETS fdroid-repo-tool RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES README.md LICENSE
+install(FILES README.md LICENSE docs/api-v1.md docs/client.md
         DESTINATION ${CMAKE_INSTALL_DOCDIR})
 install(FILES examples/config.toml
         DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)
+
+install(TARGETS fdroid-repo-client RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES README.md LICENSE docs/client.md docs/api-v1.md
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/fdroid-repo-client)
+install(FILES examples/client.toml
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/fdroid-repo-client/examples)
+install(FILES completions/bash/fdroid-repo-client
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/bash-completion/completions)
+install(FILES completions/zsh/_fdroid-repo-client
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/zsh/vendor-completions)
+install(FILES completions/fish/fdroid-repo-client.fish
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/fish/vendor-completions.d)
+install(FILES completions/bash/fdroid-repo-tool
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/bash-completion/completions)
+install(FILES completions/zsh/_fdroid-repo-tool
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/zsh/vendor-completions)
+install(FILES completions/fish/fdroid-repo-tool.fish
+        DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/fish/vendor-completions.d)
 
 set(CPACK_PACKAGE_NAME "fdroid-repo-tool")
 set(CPACK_PACKAGE_VENDOR "Jianyin Li")
@@ -113,7 +165,7 @@ set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Jianyin Li <lixiaotumail@163.com>")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
 set(CPACK_DEBIAN_PACKAGE_HOMEPAGE "${CPACK_PACKAGE_HOMEPAGE_URL}")
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "fdroidserver, apksigner, python3, unzip, default-jdk-headless")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "fdroidserver, apksigner, python3, python3-yaml, python3-pil, androguard, default-jdk-headless")
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 find_program(DPKG_SHLIBDEPS_EXECUTABLE dpkg-shlibdeps)
 find_program(FILE_EXECUTABLE file)

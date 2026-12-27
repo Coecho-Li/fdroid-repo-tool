@@ -139,6 +139,14 @@ StageResult stage_apks(const std::vector<ApkInfo>& apks, const fs::path& root) {
       r.error = trf("stage.size_mismatch", a.path.string());
       return r;
     }
+    if (!a.sha256.empty()) {
+      std::string got = sha256_file(dst);
+      if (got != a.sha256) {
+        fs::remove_all(dir);
+        r.error = trf("publish.copy_mismatch", name, a.sha256, got);
+        return r;
+      }
+    }
     ApkInfo copy = a;
     copy.path = dst;
     staged.push_back(std::move(copy));

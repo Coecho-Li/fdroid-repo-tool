@@ -94,9 +94,17 @@ struct PublishedVersion {
   long long added = 0;
 };
 
+struct PublishedIcon {
+  std::string locale;
+  std::string file_name;  // without the leading slash
+  std::string sha256;
+  std::uint64_t size = 0;
+};
+
 struct PublishedApp {
   std::string appid;
   std::map<long long, PublishedVersion> versions;
+  std::vector<PublishedIcon> icons;
   std::string preferred_signer;
 };
 
@@ -152,6 +160,7 @@ struct Policy {
   std::string metadata_build = "warn";   // no matching Builds entry
   bool allow_replace = false;            // replace same versionCode
   bool create_metadata = false;          // generate a skeleton when missing
+  bool auto_icon = true;                 // extract launcher icon when missing
 };
 
 struct UiConfig {
@@ -159,6 +168,12 @@ struct UiConfig {
   int unchanged_fold = 15;
   std::string language = "auto";
   bool show_unchanged = true;
+};
+
+struct WebConfig {
+  std::string listen = "127.0.0.1:8080";
+  int max_upload_mb = 256;
+  int max_upload_files = 64;
 };
 
 struct Config {
@@ -169,6 +184,7 @@ struct Config {
   int scan_depth = 3;
   Policy policy;
   UiConfig ui;
+  WebConfig web;
 };
 
 enum class Change { Unchanged, Added, Modified, Deleted };

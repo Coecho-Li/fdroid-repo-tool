@@ -42,7 +42,7 @@ jobs:
               apt-get update
               apt-get install -y --no-install-recommends \
                 build-essential cmake libftxui-dev libtomlplusplus-dev \
-                dpkg-dev debhelper fakeroot file xz-utils python3-yaml
+                dpkg-dev debhelper fakeroot file xz-utils python3-yaml python3-pil
               if [ "${{ matrix.arch }}" = "amd64" ]; then
                 bash scripts/make-release.sh --source dist
               else
@@ -154,4 +154,5 @@ jobs:
             dist/*.tar
             dist/*_apt-repo.tar.gz
             dist/fdroid-repo-tool-*-linux-*
+            dist/fdroid-repo-client-*-linux-*
             dist/sha256sums.txt

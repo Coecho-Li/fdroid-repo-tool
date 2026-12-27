@@ -61,15 +61,19 @@ echo "==> binary package ($ARCH)"
 dpkg-buildpackage -us -uc -b
 
 DEB="../fdroid-repo-tool_${VERSION}_${ARCH}.deb"
+CLIENT_DEB="../fdroid-repo-client_${VERSION}_${ARCH}.deb"
 BUILDINFO="../fdroid-repo-tool_${VERSION}_${ARCH}.buildinfo"
-cp "$DEB" "$BUILDINFO" "$DIST"/
+cp "$DEB" "$CLIENT_DEB" "$BUILDINFO" "$DIST"/
 
-echo "==> raw binary ($ARCH)"
+echo "==> raw binaries ($ARCH)"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 dpkg-deb -x "$DEB" "$TMP"
 cp "$TMP/usr/bin/fdroid-repo-tool" "$DIST/fdroid-repo-tool-${VERSION}-linux-${ARCH}"
 chmod 755 "$DIST/fdroid-repo-tool-${VERSION}-linux-${ARCH}"
+dpkg-deb -x "$CLIENT_DEB" "$TMP"
+cp "$TMP/usr/bin/fdroid-repo-client" "$DIST/fdroid-repo-client-${VERSION}-linux-${ARCH}"
+chmod 755 "$DIST/fdroid-repo-client-${VERSION}-linux-${ARCH}"
 
 echo "==> artifacts"
 ls -lh "$DIST"

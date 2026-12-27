@@ -98,10 +98,29 @@ PublishOutcome publish_selected(const Repo& repo, const Config& cfg,
   for (const auto& cp : plan.copies) {
     log("  cp  " + cp.src.string() + " -> " + cp.dst.string() + "\n");
   }
+  if (plan.signs_unsigned) {
+    log("  !   " + trf("publish.signs_unsigned", plan.unsigned_count) + "\n");
+  }
+  for (const auto& id : plan.create_metadata) {
+    log("  " + trf("publish.meta_plan", id, metadata_path(repo, id).string()) + "\n");
+  }
+  for (const auto& op : plan.icons) {
+    log("  " + trf("publish.icon_plan", op.appid, op.src.filename().string(), op.dst.string()) +
+        "\n");
+  }
   if (plan.needs_replace) log("  ! " + tr("publish.confirm_replace") + "\n");
 
   auto stream = [&](std::string_view text) { log(text); };
-  ExecResult er = execute_plan(plan, staged.apks, repo, conf, stream);
+  ExecResult er = execute_plan(plan, staged.apks, repo, conf, stream,
+                               [&]() {
+                                 return verify_publish(repo, staged.apks, conf, state.timestamp);
+                               });
+  out.verify = er.verify;
+  for (const auto& i : out.verify) {
+    if (i.sev == Severity::Ok) continue;
+    const char* tag = i.sev == Severity::Block ? "ERROR" : "WARN";
+    log(std::string("[") + tag + "] " + i.msg + "\n");
+  }
   if (!er.all_ok) {
     out.error = er.error;
     out.rolled_back = er.rolled_back;
@@ -111,19 +130,8 @@ PublishOutcome publish_selected(const Repo& repo, const Config& cfg,
     return out;
   }
 
-  out.verify = verify_publish(repo, staged.apks, conf, state.timestamp);
-  for (const auto& i : out.verify) {
-    if (i.sev == Severity::Ok) continue;
-    const char* tag = i.sev == Severity::Block ? "ERROR" : "WARN";
-    log(std::string("[") + tag + "] " + i.msg + "\n");
-  }
-  out.ok = !has_blocking(out.verify);
-  if (out.ok) {
-    log("\n" + tr("cli.verified") + "\n");
-  } else {
-    log("\n" + tr("ui.verify_failed") + "\n");
-    out.error = tr("ui.verify_failed");
-  }
+  out.ok = true;
+  log("\n" + tr("cli.verified") + "\n");
   RepoState after = load_repo_state(repo);
   out.timestamp = after.timestamp;
   cleanup_stage(staged.dir);

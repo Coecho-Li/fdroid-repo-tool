@@ -231,11 +231,12 @@ int cmd_check(ConfigLoad& cl, const Options& o, Repo& repo, bool release_mode) {
   if (release_mode) {
     print_report(ri);
   } else {
+    std::cout << tr("ui.tab_checks") << "\n";
     print_issues(ri.issues, false);
+    std::cout << "\n" << tr("preflight.title") << "\n";
     print_issues(ri.preflight, false);
-  }
-  if (!release_mode) {
-    std::cout << "\n" << trf("cli.issues", blocks, warns, 0) << "\n";
+    int oks = count_issues(ri.issues, Severity::Ok) + count_issues(ri.preflight, Severity::Ok);
+    std::cout << "\n" << trf("cli.issues", blocks, warns, oks) << "\n";
   }
   return blocks > 0 ? 1 : 0;
 }
@@ -281,6 +282,17 @@ int cmd_release(ConfigLoad& cl, const Options& o, Repo& repo) {
   for (const auto& cp : plan.copies) {
     std::cout << "  cp  " << cp.src.string() << " -> " << cp.dst.string() << "\n";
   }
+  if (plan.signs_unsigned) {
+    std::cout << "  !   " << trf("publish.signs_unsigned", plan.unsigned_count) << "\n";
+  }
+  for (const auto& id : plan.create_metadata) {
+    std::cout << "  " << trf("publish.meta_plan", id, metadata_path(repo, id).string()) << "\n";
+  }
+  for (const auto& op : plan.icons) {
+    std::cout << "  " << trf("publish.icon_plan", op.appid, op.src.filename().string(),
+                             op.dst.string())
+              << "\n";
+  }
   for (const auto& c : plan.commands) {
     std::cout << "  $   " << (c.display.empty() ? display_argv(c.argv) : c.display) << "\n";
   }
@@ -300,7 +312,9 @@ int cmd_release(ConfigLoad& cl, const Options& o, Repo& repo) {
       return 2;
     }
     if (ack_needed) {
-      std::cout << trf("cli.ack_warn", count_issues(ri.issues, Severity::Warn)) << "\n";
+      int total_warns = count_issues(ri.issues, Severity::Warn) +
+                        count_issues(ri.preflight, Severity::Warn);
+      std::cout << trf("cli.ack_warn", total_warns) << "\n";
     }
     if (!confirm(trf("publish.confirm", ri.apks.size(), repo.name))) {
       std::cerr << tr("cli.aborted") << "\n";
@@ -313,19 +327,15 @@ int cmd_release(ConfigLoad& cl, const Options& o, Repo& repo) {
     std::cout << s;
     std::cout.flush();
   };
-  ExecResult er = execute_plan(plan, staged.apks, repo, ri.conf, sink);
+  ExecResult er = execute_plan(plan, staged.apks, repo, ri.conf, sink,
+                               [&]() {
+                                 return verify_publish(repo, staged.apks, ri.conf,
+                                                       ri.state.timestamp);
+                               });
+  if (!er.verify.empty()) print_issues(er.verify, false);
   if (!er.all_ok) {
     std::cerr << "\n" << trf("ui.publish_failed", er.error) << "\n";
     if (er.rolled_back) std::cerr << tr("publish.rolled_back") << "\n";
-    cleanup_stage(staged.dir);
-    return 1;
-  }
-
-  std::vector<Issue> verify = verify_publish(repo, staged.apks, ri.conf, ri.state.timestamp);
-  print_issues(verify, false);
-  int vblocks = count_issues(verify, Severity::Block);
-  if (vblocks > 0) {
-    std::cerr << trf("cli.verify_failed", vblocks) << "\n";
     cleanup_stage(staged.dir);
     return 1;
   }

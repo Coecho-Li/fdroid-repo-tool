@@ -138,6 +138,20 @@ struct App {
     set_status(trf("ui.scan_done", apks.size(), sets.size()));
   }
 
+  void refresh_repo_context() {
+    std::vector<std::string> ids;
+    for (const auto& s : sets) ids.push_back(s.appid);
+    metadata = load_metadata_for(*repo, ids);
+    state = load_repo_state(*repo);
+    conf = load_fdroid_config(*repo);
+    PreflightInput pi;
+    pi.repo = *repo;
+    pi.conf = conf;
+    pi.apks = &apks;
+    pi.policy = &cl.cfg.policy;
+    base_preflight = run_preflight(pi);
+  }
+
   void recompute() {
     current = select_apks(apks, sets, selected);
     CheckInput ci;
@@ -440,11 +454,20 @@ Element dialog(App& a) {
       lines.push_back(text(tr("publish.confirm_replace")) | color(Color::Yellow));
     }
     if (plan.signs_unsigned) {
-      int unsigned_count = 0;
-      for (const auto& apk : a.current.apks) {
-        if (apk.unsigned_apk()) ++unsigned_count;
-      }
-      lines.push_back(text(trf("publish.signs_unsigned", unsigned_count)) | color(Color::Yellow));
+      lines.push_back(text(trf("publish.signs_unsigned", plan.unsigned_count)) |
+                      color(Color::Yellow));
+    }
+    for (const auto& cp : plan.copies) {
+      lines.push_back(text("cp  " + cp.src.string() + " -> " + cp.dst.string()) | dim);
+    }
+    for (const auto& id : plan.create_metadata) {
+      lines.push_back(text(trf("publish.meta_plan", id, metadata_path(*a.repo, id).string())) |
+                      dim);
+    }
+    for (const auto& op : plan.icons) {
+      lines.push_back(text(trf("publish.icon_plan", op.appid, op.src.filename().string(),
+                               op.dst.string())) |
+                      dim);
     }
     for (const auto& c : plan.commands) {
       lines.push_back(text("$ " + (c.display.empty() ? display_argv(c.argv) : c.display)) | dim);
@@ -485,6 +508,21 @@ void App::start_publish() {
     std::lock_guard<std::mutex> lock(log_mu);
     log_text.clear();
   }
+  for (const auto& cp : plan.copies) {
+    append_log("  cp  " + cp.src.string() + " -> " + cp.dst.string() + "\n");
+  }
+  if (plan.signs_unsigned) {
+    append_log("  !   " + trf("publish.signs_unsigned", plan.unsigned_count) + "\n");
+  }
+  if (plan.needs_replace) append_log("  ! " + tr("publish.confirm_replace") + "\n");
+  for (const auto& id : plan.create_metadata) {
+    append_log("  " + trf("publish.meta_plan", id, metadata_path(*repo, id).string()) + "\n");
+  }
+  for (const auto& op : plan.icons) {
+    append_log("  " + trf("publish.icon_plan", op.appid, op.src.filename().string(),
+                          op.dst.string()) +
+               "\n");
+  }
   for (const auto& c : plan.commands) {
     append_log("$ " + (c.display.empty() ? display_argv(c.argv) : c.display) + "\n");
   }
@@ -504,7 +542,13 @@ void App::start_publish() {
   std::thread([self, plan, apks_copy, repo_copy, conf_copy, previous, scr,
                stage_dir]() mutable {
     auto sink = [self](std::string_view s) { self->append_log(std::string(s)); };
-    ExecResult er = execute_plan(plan, apks_copy, repo_copy, conf_copy, sink);
+    ExecResult er = execute_plan(
+        plan, apks_copy, repo_copy, conf_copy, sink,
+        [&]() { return verify_publish(repo_copy, apks_copy, conf_copy, previous); });
+    for (const auto& i : er.verify) {
+      if (i.sev == Severity::Ok) continue;
+      self->append_log("[" + severity_tag(i.sev, current_language()) + "] " + i.msg + "\n");
+    }
     bool ok = er.all_ok;
     std::string message;
     if (!ok) {
@@ -512,13 +556,7 @@ void App::start_publish() {
       self->append_log("\n" + message + "\n");
       if (er.rolled_back) self->append_log(tr("publish.rolled_back") + "\n");
     } else {
-      auto verify = verify_publish(repo_copy, apks_copy, conf_copy, previous);
-      for (const auto& i : verify) {
-        if (i.sev == Severity::Ok) continue;
-        self->append_log("[" + severity_tag(i.sev, current_language()) + "] " + i.msg + "\n");
-      }
-      ok = !has_blocking(verify);
-      message = ok ? tr("ui.verify_ok") : tr("ui.verify_failed");
+      message = tr("ui.verify_ok");
       self->append_log("\n" + message + "\n");
     }
     self->verified = true;
@@ -551,7 +589,7 @@ int tab_total(App& a, int tab) {
 bool handle_event(App& a, const Event& e) {
   if (e == Event::Custom) {
     if (a.reload_after_publish.exchange(false)) {
-      a.state = load_repo_state(*a.repo);
+      a.refresh_repo_context();
     }
     a.recompute();
     return true;

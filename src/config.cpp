@@ -171,6 +171,14 @@ ConfigLoad load_config(const fs::path& explicit_path) {
       c.policy.metadata_build = str(*pol, "metadata_build", c.policy.metadata_build);
       c.policy.allow_replace = boolean(*pol, "allow_replace", c.policy.allow_replace);
       c.policy.create_metadata = boolean(*pol, "create_metadata", c.policy.create_metadata);
+      c.policy.auto_icon = boolean(*pol, "auto_icon", c.policy.auto_icon);
+    }
+
+    if (const toml::table* web = t["web"].as_table()) {
+      c.web.listen = str(*web, "listen", c.web.listen);
+      c.web.max_upload_mb = std::max(1, integer(*web, "max_upload_mb", c.web.max_upload_mb));
+      c.web.max_upload_files =
+          std::max(1, integer(*web, "max_upload_files", c.web.max_upload_files));
     }
 
     if (const toml::table* ui = t["ui"].as_table()) {
@@ -276,11 +284,17 @@ std::string config_to_string(const Config& cfg) {
   os << "metadata_build = " << quote(cfg.policy.metadata_build) << "\n";
   os << "allow_replace = " << (cfg.policy.allow_replace ? "true" : "false") << "\n";
   os << "create_metadata = " << (cfg.policy.create_metadata ? "true" : "false") << "\n";
+  os << "auto_icon = " << (cfg.policy.auto_icon ? "true" : "false") << "\n";
   os << "\n[ui]\n";
   os << "detail = " << quote(cfg.ui.detail) << "\n";
   os << "unchanged_fold = " << cfg.ui.unchanged_fold << "\n";
   os << "language = " << quote(cfg.ui.language) << "\n";
   os << "show_unchanged = " << (cfg.ui.show_unchanged ? "true" : "false") << "\n";
+
+  os << "\n[web]\n";
+  os << "listen = " << quote(cfg.web.listen) << "\n";
+  os << "max_upload_mb = " << cfg.web.max_upload_mb << "\n";
+  os << "max_upload_files = " << cfg.web.max_upload_files << "\n";
 
   for (const auto& r : cfg.repos) {
     os << "\n[[repo]]\n";

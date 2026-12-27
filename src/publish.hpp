@@ -34,6 +34,13 @@ struct CopyOp {
   long long version_code = 0;
 };
 
+struct IconOp {
+  fs::path src;  // APK snapshot
+  fs::path dst;  // metadata/<appid>/en-US/icon.png
+  std::string appid;
+  long long version_code = 0;
+};
+
 struct PublishPlan {
   bool ok = true;
   std::string error;
@@ -41,22 +48,30 @@ struct PublishPlan {
   std::vector<Command> commands;
   // apps whose metadata file should be created before fdroid update
   std::vector<std::string> create_metadata;
+  // launcher icons to extract into metadata/<appid>/en-US/icon.png
+  std::vector<IconOp> icons;
+  bool auto_icon = false;
   bool needs_replace = false;
   bool signs_unsigned = false;
+  int unsigned_count = 0;
 };
 
 PublishPlan build_plan(const PlanInput& in);
 
 struct ExecResult {
   std::vector<CommandResult> results;
+  std::vector<Issue> verify;
   bool all_ok = true;
   bool rolled_back = false;
   std::string error;
 };
 
+using VerifyCallback = std::function<std::vector<Issue>()>;
+
 ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apks,
                         const Repo& repo, const FdroidConfig& conf,
-                        const std::function<void(std::string_view)>& sink);
+                        const std::function<void(std::string_view)>& sink,
+                        const VerifyCallback& verify = {});
 
 std::vector<Issue> verify_publish(const Repo& repo, const std::vector<ApkInfo>& apks,
                                   const FdroidConfig& conf, long long previous_timestamp);
