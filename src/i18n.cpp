@@ -137,6 +137,8 @@ const Entry kEntries[] = {
     {"preflight.pyyaml", "PyYAML is required to read metadata", "读取 metadata 需要 PyYAML"},
     {"preflight.pil_missing", "Pillow (python3-pil) is missing; launcher icons cannot be extracted automatically", "缺少 Pillow（python3-pil）；无法自动提取应用图标"},
     {"preflight.pil_ok", "Pillow {}", "Pillow {}"},
+    {"preflight.cairosvg_missing", "CairoSVG (python3-cairosvg) is missing; adaptive/vector launcher icons cannot be rendered", "缺少 CairoSVG（python3-cairosvg）；无法渲染自适应/矢量应用图标"},
+    {"preflight.cairosvg_ok", "CairoSVG {}", "CairoSVG {}"},
     {"preflight.config_error", "cannot read {}: {}", "无法读取 {}：{}"},
     {"preflight.config_ok", "fdroid config: {}", "fdroid 配置：{}"},
     {"preflight.config_path", "custom config path {} differs from {} (fdroid update reads config.yml in the repository directory)", "自定义配置路径 {} 与 {} 不同（fdroid update 读取仓库目录中的 config.yml）"},

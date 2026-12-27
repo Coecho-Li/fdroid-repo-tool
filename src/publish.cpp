@@ -416,6 +416,12 @@ std::vector<Issue> run_preflight(const PreflightInput& in) {
   } else {
     ok("preflight.pil.ok", trf("preflight.pil_ok", pil_detail));
   }
+  std::string cairosvg_detail;
+  if (!python_cairosvg_ready(&cairosvg_detail)) {
+    if (want_icons) warn("preflight.cairosvg", tr("preflight.cairosvg_missing"), cairosvg_detail);
+  } else {
+    ok("preflight.cairosvg.ok", trf("preflight.cairosvg_ok", cairosvg_detail));
+  }
 
   // --- config.yml ---------------------------------------------------------
   if (!in.conf.ok) {

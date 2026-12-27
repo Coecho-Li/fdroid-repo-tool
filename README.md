@@ -1,6 +1,6 @@
 # fdroid-repo-tool
 
-版本：**0.2.7**
+版本：**0.2.8**
 
 F-Droid 仓库的**发布前置闸门**：扫描 APK 产物目录 → 校验 APK 与 `metadata/` → 预检 fdroidserver 工作目录 → 预览 `index-v2.json` 变更 → 确认 → 按需生成 metadata 骨架/图标 → 执行 `fdroid update` → 发布后回读索引核对。
 
@@ -34,7 +34,7 @@ TUI 基于 FTXUI，配置用 TOML（默认 `~/.config/fdroid-repo-tool/config.to
 
 预检还会检查（“发布前就知道会不会炸”）：
 
-- `fdroid`、`apksigner`、`python3`、`java`、`keytool` 与 `jarsigner` 是否存在，PyYAML 是否可用；启用 `auto_icon` 时检查 Pillow（`python3-pil`）
+- `fdroid`、`apksigner`、`python3`、`java`、`keytool` 与 `jarsigner` 是否存在，PyYAML 是否可用；启用 `auto_icon` 时检查 Pillow（`python3-pil`）和可选的 CairoSVG（`python3-cairosvg`）
 - `config.yml` 是否可解析；`repo_url` 是否仍为示例值、是否以 `/repo` 结尾；自定义 `config` 路径不在仓库目录时给出提示（`fdroid update` 读取的是仓库目录里的 `config.yml`）
 - `repo_keyalias` / `repo_pubkey`、`keystorepass` 是否配置；keystore 是否存在、权限是否过宽；keystore 缺失时提示先运行 `fdroid update --create-key`
 - `repo/`、`metadata/` 是否可写，剩余空间是否足够（APK 总量 × 1.5 + 8 MiB）
@@ -73,13 +73,13 @@ verify：回读 index-v2.json、entry.json、entry.jar、diff 与图标，核对
 
 ## 3. 构建
 
-依赖：C++20 编译器、CMake ≥ 3.16、`fdroidserver`、`apksigner`、`python3` + PyYAML + Pillow + androguard、JDK。
+依赖：C++20 编译器、CMake ≥ 3.16、`fdroidserver`、`apksigner`、`python3` + PyYAML + Pillow + androguard、JDK；可选推荐依赖 `python3-cairosvg`（渲染自适应图标 / VectorDrawable 图标，deb 通过 `Recommends` 默认安装）。
 
 Debian trixie / Ubuntu 26.04 resolute（CI 只在 `debian:trixie` 中构建一套共享包，并在两个发行版中校验依赖；只发布一个 tar，便于 reprepro 共享 pool）：
 
 ```bash
 sudo apt install build-essential cmake libftxui-dev libtomlplusplus-dev fdroidserver apksigner \
-                 python3-yaml python3-pil androguard default-jdk-headless
+                 python3-yaml python3-pil python3-cairosvg androguard default-jdk-headless
 cmake -S . -B build
 cmake --build build -j
 ```
@@ -157,7 +157,7 @@ unsigned_dir = "unsigned"
 index = "repo/index-v2.json"
 ```
 
-`create_metadata = true` 时，缺失的 metadata 会先用 APK 的 label、所有同包名 APK 的 `Builds` 和最新 `CurrentVersionCode` 生成骨架（不伪造 Summary/Description/License），发布前仍需人工补齐。`auto_icon = true`（默认）会用 androguard + Pillow 把 APK 图标转成 PNG 写到 `metadata/<appid>/en-US/icon.png`，让 `fdroid update` 生成 `index-v2.json` 的 `metadata.icon`；已有本地化图标时不会覆盖，设置 `refresh_icon = true` 时会用新 APK 图标刷新已有 `icon.png`（`.jpg/.jpeg` 仍保留不覆盖），提取失败或缺少 Pillow 只警告、不阻塞发布。
+`create_metadata = true` 时，缺失的 metadata 会先用 APK 的 label、所有同包名 APK 的 `Builds` 和最新 `CurrentVersionCode` 生成骨架（不伪造 Summary/Description/License），发布前仍需人工补齐。`auto_icon = true`（默认）会用 androguard + Pillow 把 APK 图标转成 PNG 写到 `metadata/<appid>/en-US/icon.png`，让 `fdroid update` 生成 `index-v2.json` 的 `metadata.icon`；已有本地化图标时不会覆盖，设置 `refresh_icon = true` 时会用新 APK 图标刷新已有 `icon.png`（`.jpg/.jpeg` 仍保留不覆盖），提取失败或缺少 Pillow 只警告、不阻塞发布。除 PNG/WebP/JPG 位图外，也支持自适应图标 XML 和 VectorDrawable：会解析 `adaptive-icon` 的 background/foreground、`vector` 路径和 `<shape>` 纯色背景，再通过可选的 `python3-cairosvg`（deb `Recommends`，默认安装）渲染为 512×512 PNG；缺少 `python3-cairosvg` 时会明确提示并跳过图标，不会生成只有背景的残缺图标。
 
 `[update]` 中的开关只属于**服务端**配置，会附加到发布流程调用 `fdroid update` 的命令行。`resize_icons` 会先执行一次 `fdroid update --icons`（只调整仓库中超限图标并退出），再执行真正的完整更新；`refresh_icon` 会在复制 APK 前更新 metadata 图标。客户端（`fdroid-repo-client`、`/api/v1` 调用方）不读取、不覆盖这些设置，只接收服务端生成的预览、发布计划和任务。
 
