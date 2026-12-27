@@ -1,3 +1,15 @@
+fdroid-repo-tool (0.2.1) trixie; urgency=medium
+
+  * Support systemd socket activation (adopting inherited LISTEN_FDS fd 3
+    without unlinking systemd-owned sockets) and sd_notify READY/STOPPING;
+    ship example fdroid-repo-tool.socket/service units.
+  * Fix --lang handling: the TUI no longer resets the language from the
+    config, and --help/parse errors are localized before parsing.  Accept
+    --option=value forms in the server CLI.
+  * Add Chinese API documentation and English client documentation.
+
+ -- Jianyin Li <lixiaotumail@163.com>  Sun, 27 Dec 2026 12:30:00 +0800
+
 fdroid-repo-tool (0.2.0) trixie; urgency=medium
 
   * Add a versioned /api/v1 HTTP JSON API served by "fdroid-repo-tool web"

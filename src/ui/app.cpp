@@ -93,7 +93,7 @@ struct App {
       *error = trf("ui.config_error", cl.error);
       return false;
     }
-    set_language_setting(cl.cfg.ui.language);
+    // The language was already resolved from --lang / [ui].language in main().
     std::string name = opts.repo.empty() ? cl.cfg.default_repo : opts.repo;
     if (name.empty() && !cl.cfg.repos.empty()) name = cl.cfg.repos.front().name;
     repo = find_repo(cl.cfg, name);
