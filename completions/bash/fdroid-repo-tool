@@ -1,0 +1,37 @@
+# bash completion for fdroid-repo-tool
+# Installed as /usr/share/bash-completion/completions/fdroid-repo-tool
+
+_fdroid_repo_tool() {
+  local cur="${COMP_WORDS[COMP_CWORD]}"
+  local prev=""
+  if (( COMP_CWORD > 0 )); then prev="${COMP_WORDS[COMP_CWORD-1]}"; fi
+  COMPREPLY=()
+
+  case "$prev" in
+    --config|-c|--base|--artifacts|--apk) COMPREPLY=( $(compgen -f -- "$cur") ); return ;;
+    --lang) COMPREPLY=( $(compgen -W "zh-CN en-US auto" -- "$cur") ); return ;;
+    --listen) COMPREPLY=( $(compgen -W "127.0.0.1:8080" -- "$cur") ); return ;;
+    --repo) return ;;
+  esac
+
+  if [[ "$cur" == -* ]]; then
+    COMPREPLY=( $(compgen -W "--config -c --repo --base --artifacts --apk --all --yes --dry-run --json --lang --listen -V --version -h --help" -- "$cur") )
+    return
+  fi
+
+  if (( COMP_CWORD == 1 )); then
+    COMPREPLY=( $(compgen -W "ui web scan check release publish verify list init help" -- "$cur") )
+    return
+  fi
+
+  case "${COMP_WORDS[1]}" in
+    help)
+      if (( COMP_CWORD == 2 )); then
+        COMPREPLY=( $(compgen -W "ui web scan check release publish verify list init" -- "$cur") )
+      fi ;;
+    check|release|publish)
+      COMPREPLY=( $(compgen -f -- "$cur") ) ;;
+  esac
+}
+
+complete -F _fdroid_repo_tool fdroid-repo-tool

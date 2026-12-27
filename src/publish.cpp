@@ -20,6 +20,8 @@
 #include "config.hpp"
 #include "exec.hpp"
 #include "i18n.hpp"
+#include "icons.hpp"
+#include "json.hpp"
 #include "repo_state.hpp"
 #include "yaml.hpp"
 
@@ -103,6 +105,7 @@ struct Backup {
   fs::path dir;
   std::vector<std::string> index_files;   // names restored on rollback
   std::vector<std::string> absent_index;  // names removed on rollback
+  bool diff_exists = false;               // repo/diff was snapshotted
   std::vector<std::pair<fs::path, fs::path>> overwritten;  // backup, original
   std::vector<fs::path> created;
   bool active = false;
@@ -111,6 +114,20 @@ struct Backup {
 std::int64_t now_stamp() {
   return std::chrono::system_clock::now().time_since_epoch().count();
 }
+
+bool copy_tree(const fs::path& src, const fs::path& dst) {
+  std::error_code ec;
+  fs::create_directories(dst.parent_path(), ec);
+  ec.clear();
+  fs::copy(src, dst, fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+  return !ec;
+}
+
+const char* const kIndexArtifacts[] = {
+    "index-v2.json", "index-v1.json", "index-v1.jar", "index.jar", "index.xml",
+    "index-v2.json.asc", "index-v1.json.asc", "entry.json", "entry.jar",
+    "index_unsigned.jar", "signer-index.jar", "signer-index.json",
+    "index.html", "index.css", "index.png"};
 
 Backup make_backup(const Repo& repo) {
   Backup b;
@@ -121,7 +138,7 @@ Backup make_backup(const Repo& repo) {
   if (ec) return b;
 
   fs::path repo_dir = repo_dir_path(repo);
-  for (const char* name : {"index-v2.json", "index-v1.jar", "index.xml", "index-v2.json.asc"}) {
+  for (const char* name : kIndexArtifacts) {
     fs::path p = repo_dir / name;
     if (!fs::exists(p, ec)) {
       b.absent_index.emplace_back(name);
@@ -134,6 +151,15 @@ Backup make_backup(const Repo& repo) {
       return b;
     }
     b.index_files.emplace_back(name);
+  }
+  ec.clear();
+  fs::path diff_dir = repo_dir / "diff";
+  if (fs::is_directory(diff_dir, ec)) {
+    if (!copy_tree(diff_dir, b.dir / "diff")) {
+      b.active = false;
+      return b;
+    }
+    b.diff_exists = true;
   }
   b.active = true;
   return b;
@@ -152,23 +178,45 @@ void prune_backups(const fs::path& repo_root) {
   for (std::size_t i = 10; i < dirs.size(); ++i) fs::remove_all(dirs[i].second, ec);
 }
 
-void rollback(const Backup& b, const Repo& repo) {
+bool rollback(const Backup& b, const Repo& repo, std::string* error) {
   std::error_code ec;
+  std::string first_error;
+  auto remember = [&](const fs::path& p) {
+    if (first_error.empty()) first_error = p.string();
+  };
   fs::path repo_dir = repo_dir_path(repo);
-  for (const auto& name : b.absent_index) fs::remove(repo_dir / name, ec);
-  ec.clear();
-  for (const auto& name : b.index_files) {
-    fs::copy_file(b.dir / name, repo_dir / name, fs::copy_options::overwrite_existing, ec);
-    ec.clear();
-  }
   for (const auto& dst : b.created) {
     fs::remove(dst, ec);
+    if (ec) remember(dst);
     ec.clear();
   }
   for (const auto& [backup, original] : b.overwritten) {
     fs::copy_file(backup, original, fs::copy_options::overwrite_existing, ec);
+    if (ec) remember(original);
     ec.clear();
   }
+  for (const auto& name : b.absent_index) {
+    fs::remove(repo_dir / name, ec);
+    if (ec) remember(repo_dir / name);
+    ec.clear();
+  }
+  for (const auto& name : b.index_files) {
+    fs::copy_file(b.dir / name, repo_dir / name, fs::copy_options::overwrite_existing, ec);
+    if (ec) remember(repo_dir / name);
+    ec.clear();
+  }
+  fs::path diff_dir = repo_dir / "diff";
+  fs::remove_all(diff_dir, ec);
+  if (ec) remember(diff_dir);
+  ec.clear();
+  if (b.diff_exists) {
+    fs::create_directories(diff_dir, ec);
+    if (ec) remember(diff_dir);
+    ec.clear();
+    if (!copy_tree(b.dir / "diff", diff_dir)) remember(diff_dir);
+  }
+  if (error) *error = first_error;
+  return first_error.empty();
 }
 
 bool has_keystore_pass(const FdroidConfig& conf) {
@@ -226,7 +274,7 @@ std::vector<Issue> run_preflight(const PreflightInput& in) {
   ok("preflight.base.ok", trf("preflight.base_ok", repo.base.string()));
 
   // --- external tools -----------------------------------------------------
-  for (const char* tool : {"fdroid", "apksigner", "python3", "java"}) {
+  for (const char* tool : {"fdroid", "apksigner", "keytool", "jarsigner", "python3", "java"}) {
     if (!has_command(tool)) {
       block("preflight.tool", trf("preflight.tool_missing", tool));
     } else {
@@ -237,6 +285,13 @@ std::vector<Issue> run_preflight(const PreflightInput& in) {
   if (!python_yaml_ready(&py_detail)) {
     block("preflight.pyyaml", tr("preflight.pyyaml"), py_detail);
   }
+  const bool want_icons = pol == nullptr || pol->auto_icon;
+  std::string pil_detail;
+  if (!python_pil_ready(&pil_detail)) {
+    if (want_icons) warn("preflight.pil", tr("preflight.pil_missing"), pil_detail);
+  } else {
+    ok("preflight.pil.ok", trf("preflight.pil_ok", pil_detail));
+  }
 
   // --- config.yml ---------------------------------------------------------
   if (!in.conf.ok) {
@@ -244,6 +299,11 @@ std::vector<Issue> run_preflight(const PreflightInput& in) {
     return r;
   }
   ok("preflight.config.ok", trf("preflight.config_ok", in.conf.path.string()));
+  if (repo_config_path(repo).lexically_normal() != (repo.base / "config.yml").lexically_normal()) {
+    warn("preflight.config_path",
+         trf("preflight.config_path", repo_config_path(repo).string(),
+             (repo.base / "config.yml").string()));
+  }
 
   const std::string repo_url = in.conf.get("repo_url");
   if (repo_url.empty()) {
@@ -276,6 +336,7 @@ std::vector<Issue> run_preflight(const PreflightInput& in) {
     block("preflight.keystore", tr("preflight.keystore_missing"));
   } else if (!fs::exists(keystore)) {
     block("preflight.keystore", trf("preflight.keystore_missing", keystore.string()), {}, keystore);
+    warn("preflight.keystore_hint", trf("preflight.create_key_hint", repo.base.string()));
   } else if (::access(keystore.c_str(), R_OK) != 0) {
     block("preflight.keystore", trf("preflight.keystore_unreadable", keystore.string()), {}, keystore);
   } else {
@@ -340,6 +401,8 @@ std::vector<Issue> run_preflight(const PreflightInput& in) {
     std::error_code ec;
     if (!fs::is_regular_file(index, ec)) {
       block("preflight.index", trf("preflight.index_not_file", index.string()), {}, index);
+    } else if (::access(index.c_str(), R_OK) != 0) {
+      block("preflight.index", trf("preflight.index_unreadable", index.string()), {}, index);
     }
   }
   return r;
@@ -386,6 +449,7 @@ PublishPlan build_plan(const PlanInput& in) {
       }
       op.dst = repo_unsigned_path(repo) / name;
       plan.signs_unsigned = true;
+      ++plan.unsigned_count;
       unsigned_args.push_back(a.package + ":" + std::to_string(a.version_code));
     } else {
       op.dst = repo_dir / name;
@@ -418,7 +482,7 @@ PublishPlan build_plan(const PlanInput& in) {
   update.destructive = false;
   plan.commands.push_back(std::move(update));
 
-  if (in.metadata != nullptr) {
+  if (in.metadata != nullptr && pol.create_metadata) {
     for (const auto& a : *in.apks) {
       auto it = in.metadata->find(a.package);
       if (it == in.metadata->end() || !it->second.exists) {
@@ -430,12 +494,39 @@ PublishPlan build_plan(const PlanInput& in) {
         std::unique(plan.create_metadata.begin(), plan.create_metadata.end()),
         plan.create_metadata.end());
   }
+
+  plan.auto_icon = pol.auto_icon;
+  if (pol.auto_icon) {
+    std::map<std::string, const ApkInfo*> newest;
+    for (const auto& a : *in.apks) {
+      if (!a.ok()) continue;
+      auto& slot = newest[a.package];
+      if (slot == nullptr || a.version_code > slot->version_code) slot = &a;
+    }
+    for (const auto& [id, a] : newest) {
+      if (in.metadata != nullptr) {
+        auto it = in.metadata->find(id);
+        const bool missing = it == in.metadata->end() || !it->second.exists;
+        if (missing && !pol.create_metadata) continue;
+      }
+      const fs::path dir = repo_metadata_dir(repo) / id / "en-US";
+      std::error_code ec;
+      // Never replace a localized icon the maintainer already supplied, in
+      // any extension F-Droid accepts.
+      if (fs::exists(dir / "icon.png", ec) || fs::exists(dir / "icon.jpg", ec) ||
+          fs::exists(dir / "icon.jpeg", ec)) {
+        continue;
+      }
+      plan.icons.push_back(IconOp{a->path, dir / "icon.png", id, a->version_code});
+    }
+  }
   return plan;
 }
 
 ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apks,
                         const Repo& repo, const FdroidConfig& conf,
-                        const std::function<void(std::string_view)>& sink) {
+                        const std::function<void(std::string_view)>& sink,
+                        const VerifyCallback& verify) {
   ExecResult out;
   if (!plan.ok) {
     out.all_ok = false;
@@ -459,34 +550,78 @@ ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apk
     return out;
   }
 
-  // Create missing metadata before touching repo/.  A failure here must not
-  // leave a half-published repository behind.
-  if (!plan.create_metadata.empty()) {
-    for (const auto& id : plan.create_metadata) {
-      const ApkInfo* source = nullptr;
-      long long newest = 0;
-      for (const auto& a : apks) {
-        if (a.package != id) continue;
-        if (source == nullptr || a.version_code > newest) {
-          source = &a;
-          newest = a.version_code;
-        }
-      }
-      std::string meta_err;
-      if (!write_metadata_skeleton(repo, id, source ? source->label : std::string{}, newest,
-                                   &meta_err)) {
-        out.all_ok = false;
-        out.error = meta_err;
-        return out;
-      }
-    }
-  }
-
   Backup backup = make_backup(repo);
   if (!backup.active) {
     out.all_ok = false;
     out.error = trf("publish.backup_failed", backup.dir.string());
     return out;
+  }
+
+  auto rollback_now = [&](std::string message) {
+    out.all_ok = false;
+    out.error = std::move(message);
+    std::string rb_err;
+    bool ok = rollback(backup, repo, &rb_err);
+    out.rolled_back = ok;
+    if (!ok) {
+      if (!out.error.empty()) out.error += "\n";
+      out.error += trf("publish.rollback_failed", rb_err);
+    }
+    return out;
+  };
+  auto fail_and_rollback = [&](std::string message) { return rollback_now(std::move(message)); };
+
+  // Create missing metadata skeletons before touching repo/.  Every generated
+  // file is recorded so a failed publish removes it again.
+  for (const auto& id : plan.create_metadata) {
+    const ApkInfo* source = nullptr;
+    long long newest = 0;
+    std::vector<SkeletonBuild> builds;
+    for (const auto& a : apks) {
+      if (a.package != id) continue;
+      builds.push_back(SkeletonBuild{a.version_code, a.version_name});
+      if (source == nullptr || a.version_code > newest) {
+        source = &a;
+        newest = a.version_code;
+      }
+    }
+    std::string meta_err;
+    if (!write_metadata_skeleton(repo, id, source ? source->label : std::string{}, builds,
+                                 &meta_err)) {
+      return fail_and_rollback(meta_err);
+    }
+    fs::path meta_file = metadata_path(repo, id);
+    backup.created.push_back(meta_file);
+    if (sink) sink(trf("publish.meta_created", meta_file.string()) + "\n");
+  }
+
+  // fdroid update only extracts launcher icons from resources whose name is
+  // <icon_name>.png.  APKs with shrunk or WebP icons end up with no icon in
+  // the index, so extract the icon ourselves into the localized metadata
+  // directory.  A failure is only a warning: the release still proceeds.
+  if (!plan.icons.empty()) {
+    std::vector<IconRequest> requests;
+    requests.reserve(plan.icons.size());
+    for (const auto& op : plan.icons) requests.push_back(IconRequest{op.src, op.dst});
+    std::vector<IconOutcome> outcomes = extract_apk_icons(requests);
+    for (std::size_t i = 0; i < plan.icons.size() && i < outcomes.size(); ++i) {
+      const IconOp& op = plan.icons[i];
+      const IconOutcome& oc = outcomes[i];
+      if (oc.ok) {
+        if (!oc.skipped_existing) backup.created.push_back(op.dst);
+        if (sink) {
+          if (oc.skipped_existing) {
+            sink(trf("publish.icon_exists", op.appid, op.dst.string()) + "\n");
+          } else {
+            sink(trf("publish.icon_extracted", op.appid, op.dst.string(), oc.source,
+                     oc.width, oc.height) +
+                 "\n");
+          }
+        }
+      } else if (sink) {
+        sink("[WARN] " + trf("publish.icon_failed", op.appid, oc.error) + "\n");
+      }
+    }
   }
 
   // Copy the APKs, remembering what we created so a failed update can be
@@ -497,33 +632,23 @@ ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apk
     fs::path dst = op.dst;
     fs::create_directories(dst.parent_path(), ec);
     if (ec) {
-      out.error = trf("err.mkdir", dst.parent_path().string(), ec.message());
-      out.all_ok = false;
-      rollback(backup, repo);
-      out.rolled_back = true;
-      return out;
+      return rollback_now(trf("err.mkdir", dst.parent_path().string(), ec.message()));
     }
     if (fs::exists(dst, ec)) {
       fs::path saved = backup.dir / "apks" / dst.filename();
       fs::create_directories(saved.parent_path(), ec);
       fs::copy_file(dst, saved, fs::copy_options::overwrite_existing, ec);
       if (ec) {
-        out.error = trf("publish.backup_failed", saved.string());
-        out.all_ok = false;
-        rollback(backup, repo);
-        out.rolled_back = true;
-        return out;
+        return rollback_now(trf("publish.backup_failed", saved.string()));
       }
       backup.overwritten.emplace_back(saved, dst);
     } else {
       backup.created.push_back(dst);
     }
     std::string want = sha256_file(op.src);
-    if (!copy_file_verified(op.src, dst, want, &out.error)) {
-      out.all_ok = false;
-      rollback(backup, repo);
-      out.rolled_back = true;
-      return out;
+    std::string copy_err;
+    if (!copy_file_verified(op.src, dst, want, &copy_err)) {
+      return rollback_now(std::move(copy_err));
     }
   }
 
@@ -553,12 +678,20 @@ ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apk
     }
     out.results.push_back(std::move(res));
     if (out.results.back().exit_code != 0) {
-      out.all_ok = false;
-      out.error = trf("publish.command_failed", cmd.display.empty() ? display_argv(cmd.argv) : cmd.display,
-                      out.results.back().exit_code);
-      rollback(backup, repo);
-      out.rolled_back = true;
-      return out;
+      return rollback_now(
+          trf("publish.command_failed",
+              cmd.display.empty() ? display_argv(cmd.argv) : cmd.display,
+              out.results.back().exit_code));
+    }
+  }
+
+  // Run post-publish verification while the backup is still available.  A
+  // verification failure is a publish failure and must not leave a broken
+  // index behind.
+  if (verify) {
+    out.verify = verify();
+    if (has_blocking(out.verify)) {
+      return rollback_now(tr("ui.verify_failed"));
     }
   }
 
@@ -600,6 +733,155 @@ std::vector<Issue> verify_publish(const Repo& repo, const std::vector<ApkInfo>& 
     warn("verify.jar", tr("verify.jar_missing"), {}, jar);
   }
 
+  // Paths recorded in the index are client-facing URL paths.  Never let a
+  // crafted index make verification read outside the repository directory.
+  auto resolve_in_repo = [&](const std::string& name) -> fs::path {
+    // Index paths are URL paths rooted at the repository directory, so they
+    // normally start with "/" (for example "/index-v2.json").
+    std::string s = name;
+    while (!s.empty() && s.front() == '/') s.erase(0, 1);
+    if (s.empty() || s.find('\0') != std::string::npos) return {};
+    fs::path rel(s);
+    if (rel.is_absolute()) return {};
+    for (const auto& part : rel) {
+      if (part == "..") return {};
+    }
+    fs::path norm = (repo_dir / rel).lexically_normal();
+    if (norm == repo_dir.lexically_normal()) return {};
+    return norm;
+  };
+  auto json_string = [](const Json* obj, const char* key) -> std::string {
+    if (obj == nullptr) return {};
+    const Json* v = obj->get(key);
+    return v ? v->as_string() : std::string{};
+  };
+
+  // index-v2 is authenticated by entry.jar, which signs entry.json.  A stale
+  // or truncated entry.json breaks updates for every modern client, so verify
+  // the hash chain here instead of trusting fdroid update.
+  const fs::path entry_path = repo_dir / "entry.json";
+  const std::size_t before_entry = r.size();
+  const bool entry_present = fs::exists(entry_path, ec);
+  if (!entry_present) {
+    block("verify.entry_missing", tr("verify.entry_missing"), {}, entry_path);
+  } else {
+    Json entry;
+    std::string entry_err;
+    if (!json_parse_file(entry_path.string(), entry, &entry_err) || !entry.is_object()) {
+      block("verify.entry_invalid",
+            trf("verify.entry_invalid", entry_err.empty() ? "invalid JSON" : entry_err), {},
+            entry_path);
+    } else {
+      const Json* index_entry = entry.get("index");
+      if (index_entry == nullptr || !index_entry->is_object()) {
+        block("verify.entry_index_missing", tr("verify.entry_index_missing"), {}, entry_path);
+      } else {
+        const std::string name = json_string(index_entry, "name");
+        const std::string want = json_string(index_entry, "sha256");
+        fs::path target = resolve_in_repo(name);
+        std::error_code fec;
+        if (target.empty() || !fs::exists(target, fec)) {
+          block("verify.entry_index_file_missing",
+                trf("verify.entry_index_file_missing", name.empty() ? tr("common.none") : name),
+                {}, target.empty() ? entry_path : target);
+        } else {
+          const std::string got = sha256_file(target);
+          if (!want.empty() && got != want) {
+            block("verify.entry_index_hash", trf("verify.entry_index_hash", want, got), {}, target);
+          }
+          const Json* sz = index_entry->get("size");
+          if (sz != nullptr && sz->is_number()) {
+            auto actual = static_cast<long long>(fs::file_size(target, fec));
+            if (!fec && sz->as_i64() > 0 && actual != sz->as_i64()) {
+              block("verify.entry_index_size", trf("verify.entry_index_size", sz->as_i64(), actual), {},
+                    target);
+            }
+          }
+        }
+      }
+      if (const Json* diffs = entry.get("diffs"); diffs != nullptr && diffs->is_object()) {
+        for (const auto& [stamp, de] : diffs->fields()) {
+          (void)stamp;
+          if (!de.is_object()) continue;
+          const std::string name = json_string(&de, "name");
+          const std::string want = json_string(&de, "sha256");
+          fs::path target = resolve_in_repo(name);
+          std::error_code fec;
+          if (target.empty() || !fs::exists(target, fec)) {
+            block("verify.diff_missing",
+                  trf("verify.diff_missing", name.empty() ? stamp : name), {},
+                  target);
+            continue;
+          }
+          const std::string got = sha256_file(target);
+          if (!want.empty() && got != want) {
+            block("verify.diff_hash", trf("verify.diff_hash", name, want, got), {}, target);
+          }
+        }
+      }
+    }
+  }
+  const bool entry_valid = entry_present && r.size() == before_entry;
+  const fs::path entry_jar = repo_dir / "entry.jar";
+  const bool entry_jar_present = fs::exists(entry_jar, ec);
+  bool entry_jar_ok = false;
+  if (!entry_jar_present) {
+    block("verify.entry_jar_missing", tr("verify.entry_jar_missing"), {}, entry_jar);
+  } else {
+    static const char* const kJarCheckScript = R"PY(
+import sys, zipfile, hashlib, json
+try:
+    with zipfile.ZipFile(sys.argv[1]) as zf:
+        names = zf.namelist()
+        if 'entry.json' not in names:
+            raise ValueError('entry.json is not present in the jar')
+        data = zf.read('entry.json')
+        mf = zf.read('META-INF/MANIFEST.MF') if 'META-INF/MANIFEST.MF' in names else b''
+        sigs = [n for n in names if n.startswith('META-INF/') and
+                n.upper().endswith(('.RSA', '.EC', '.DSA'))]
+        sf = [n for n in names if n.startswith('META-INF/') and n.upper().endswith('.SF')]
+        print(json.dumps({'ok': True, 'sha256': hashlib.sha256(data).hexdigest(),
+                          'signed': bool(sigs and sf and mf)}))
+except Exception as e:
+    print(json.dumps({'ok': False, 'error': str(e)}, ensure_ascii=False))
+)PY";
+    RunOutput jr = run_capture({"python3", "-c", kJarCheckScript, entry_jar.string()}, {},
+                               {{"PYTHONIOENCODING", "utf-8"}, {"PYTHONUTF8", "1"}});
+    Json jj;
+    std::string jerr;
+    if (jr.exit_code != 0 || !json_parse(jr.out, jj, &jerr) || !jj.is_object()) {
+      std::string msg = jr.err.empty() ? jr.out : jr.err;
+      if (msg.empty()) msg = jerr.empty() ? "python3 exited " + std::to_string(jr.exit_code) : jerr;
+      block("verify.entry_jar_invalid", trf("verify.entry_jar_invalid", msg), {}, entry_jar);
+    } else {
+      const Json* okv = jj.get("ok");
+      if (okv == nullptr || !okv->is_bool() || !okv->as_bool()) {
+        const Json* ev = jj.get("error");
+        block("verify.entry_jar_invalid",
+              trf("verify.entry_jar_invalid",
+                  ev ? ev->as_string() : std::string("invalid jar")),
+              {}, entry_jar);
+      } else {
+        const Json* signed_v = jj.get("signed");
+        bool signed_ok = signed_v != nullptr && signed_v->is_bool() && signed_v->as_bool();
+        if (!signed_ok) {
+          block("verify.entry_jar_unsigned", tr("verify.entry_jar_unsigned"), {}, entry_jar);
+        } else if (entry_present) {
+          const std::string jar_sha = json_string(&jj, "sha256");
+          const std::string disk_sha = sha256_file(entry_path);
+          if (jar_sha != disk_sha) {
+            block("verify.entry_jar_mismatch", tr("verify.entry_jar_mismatch"), {}, entry_jar);
+          } else {
+            entry_jar_ok = true;
+          }
+        }
+      }
+    }
+  }
+  if (entry_valid && entry_jar_ok) {
+    r.push_back({Severity::Ok, "verify.entry_ok", tr("verify.entry_ok"), {}, entry_path});
+  }
+
   int verified = 0;
   for (const auto& a : apks) {
     auto app = st.apps.find(a.package);
@@ -613,7 +895,7 @@ std::vector<Issue> verify_publish(const Repo& repo, const std::vector<ApkInfo>& 
       continue;
     }
     const PublishedVersion& v = ver->second;
-    fs::path file = repo_dir / v.file_name;
+    fs::path file = resolve_in_repo(v.file_name);
     if (v.file_name.empty() || !fs::exists(file, ec)) {
       block("verify.file", trf("verify.file_missing", a.package, a.version_code, v.file_name), {}, file);
       continue;
@@ -650,6 +932,31 @@ std::vector<Issue> verify_publish(const Repo& repo, const std::vector<ApkInfo>& 
 
   if (verified > 0) {
     r.push_back({Severity::Ok, "verify.ok", trf("verify.ok", verified), {}, st.index_path});
+  }
+
+  std::set<std::string> checked_icons;
+  for (const auto& a : apks) {
+    if (!checked_icons.insert(a.package).second) continue;
+    auto app = st.apps.find(a.package);
+    if (app == st.apps.end()) continue;
+    if (app->second.icons.empty()) {
+      warn("verify.icon_missing", trf("verify.icon_missing", a.package));
+      continue;
+    }
+    for (const auto& icon : app->second.icons) {
+      fs::path file = resolve_in_repo(icon.file_name);
+      std::error_code iec;
+      if (!fs::exists(file, iec)) {
+        block("verify.icon_file_missing",
+              trf("verify.icon_file_missing", a.package, icon.file_name), {}, file);
+        continue;
+      }
+      const std::string got = sha256_file(file);
+      if (!icon.sha256.empty() && got != icon.sha256) {
+        block("verify.icon_hash",
+              trf("verify.icon_hash", a.package, icon.file_name, icon.sha256, got), {}, file);
+      }
+    }
   }
 
   const std::string repo_url = conf.get("repo_url");

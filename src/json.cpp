@@ -264,6 +264,98 @@ bool Json::as_bool(bool def) const {
   return def;
 }
 
+Json Json::make_null() { return Json{}; }
+Json Json::make_bool(bool v) { Json j; j.type = Type::Bool; j.boolean = v; return j; }
+Json Json::make_int(long long v) { Json j; j.type = Type::Number; j.number = std::to_string(v); return j; }
+Json Json::make_uint(unsigned long long v) { Json j; j.type = Type::Number; j.number = std::to_string(v); return j; }
+Json Json::make_number(std::string lexical) { Json j; j.type = Type::Number; j.number = std::move(lexical); return j; }
+Json Json::make_string(std::string v) { Json j; j.type = Type::String; j.string = std::move(v); return j; }
+Json Json::make_array() { Json j; j.type = Type::Array; return j; }
+Json Json::make_object() { Json j; j.type = Type::Object; return j; }
+
+Json& Json::operator[](const std::string& key) {
+  if (type != Type::Object) {
+    type = Type::Object;
+    boolean = false;
+    number.clear();
+    string.clear();
+    array.clear();
+    object.clear();
+  }
+  return object[key];
+}
+
+void Json::push_back(Json value) {
+  if (type != Type::Array) {
+    type = Type::Array;
+    array.clear();
+  }
+  array.push_back(std::move(value));
+}
+
+std::size_t Json::size() const {
+  if (type == Type::Array) return array.size();
+  if (type == Type::Object) return object.size();
+  return 0;
+}
+
+unsigned long long Json::as_u64(unsigned long long def) const {
+  if (type == Type::Number) {
+    errno = 0;
+    char* end = nullptr;
+    unsigned long long v = std::strtoull(number.c_str(), &end, 10);
+    if (errno == 0 && end != nullptr && *end == '\0') return v;
+    double d = std::strtod(number.c_str(), nullptr);
+    if (std::isfinite(d) && d >= 0.0) return static_cast<unsigned long long>(d);
+    return def;
+  }
+  if (type == Type::Bool) return boolean ? 1 : 0;
+  return def;
+}
+
+double Json::as_double(double def) const {
+  if (type == Type::Number) {
+    char* end = nullptr;
+    double d = std::strtod(number.c_str(), &end);
+    if (end != number.c_str() && *end == '\0' && std::isfinite(d)) return d;
+    return def;
+  }
+  if (type == Type::Bool) return boolean ? 1.0 : 0.0;
+  return def;
+}
+
+std::string Json::dump() const {
+  switch (type) {
+    case Type::Null: return "null";
+    case Type::Bool: return boolean ? "true" : "false";
+    case Type::Number: return number.empty() ? "0" : number;
+    case Type::String: return json_quote(string);
+    case Type::Array: {
+      std::string out = "[";
+      for (std::size_t i = 0; i < array.size(); ++i) {
+        if (i) out.push_back(',');
+        out += array[i].dump();
+      }
+      out.push_back(']');
+      return out;
+    }
+    case Type::Object: {
+      std::string out = "{";
+      bool first = true;
+      for (const auto& [k, v] : object) {
+        if (!first) out.push_back(',');
+        first = false;
+        out += json_quote(k);
+        out.push_back(':');
+        out += v.dump();
+      }
+      out.push_back('}');
+      return out;
+    }
+  }
+  return "null";
+}
+
 bool json_parse(std::string_view text, Json& out, std::string* error) {
   Parser p{};
   p.s = text;

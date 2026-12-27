@@ -1,0 +1,5 @@
+usr/bin/fdroid-repo-tool
+usr/share/doc/fdroid-repo-tool
+usr/share/bash-completion/completions/fdroid-repo-tool
+usr/share/zsh/vendor-completions/_fdroid-repo-tool
+usr/share/fish/vendor-completions.d/fdroid-repo-tool.fish

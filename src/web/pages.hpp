@@ -96,6 +96,7 @@ struct PreviewView {
   std::vector<std::string> plan;
   int blocks = 0;
   int warns = 0;
+  int oks = 0;
   bool blocked = false;
   std::string notice;
   std::string error;

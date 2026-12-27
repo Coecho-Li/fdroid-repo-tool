@@ -1,0 +1,122 @@
+#compdef fdroid-repo-client
+
+_fdroid_repo_client() {
+  local cur prev i w skip=0
+  local -a pos
+  cur="${words[CURRENT]}"
+  prev="${words[CURRENT-1]:-}"
+
+  for ((i=2; i<CURRENT; i++)); do
+    w="${words[i]}"
+    if (( skip )); then skip=0; continue; fi
+    case "$w" in
+      --server|-s|--config|-c|--lang|--app|--appids|--version-code|--upload|--preview|--typed|--name|--summary|--description|--license|--categories|--source-code|--issue-tracker|--website|--author-name|--version-name)
+        skip=1 ;;
+      -*) ;;
+      *) pos+=("$w") ;;
+    esac
+  done
+  local cmd="${pos[1]:-}"
+  local sub="${pos[2]:-}"
+
+  local -a meta_opts=(
+    '--name:Name' '--summary:Summary' '--description:Description'
+    '--license:License' '--categories:Categories' '--source-code:Source code URL'
+    '--issue-tracker:Issue tracker URL' '--website:Website URL'
+    '--author-name:Author name' '--version-code:CurrentVersionCode'
+    '--version-name:CurrentVersionName'
+  )
+
+  if [[ "$cur" == --config=* ]]; then
+    compset -P '--config='
+    _files
+    return
+  fi
+
+  case "$prev" in
+    --config|-c) _files; return ;;
+    --lang) _values 'language' zh-CN en-US auto; return ;;
+    --server|-s|--app|--appids|--version-code|--upload|--preview|--typed|--name|--summary|--description|--license|--categories|--source-code|--issue-tracker|--website|--author-name|--version-name) return ;;
+  esac
+
+  local -a global_opts=(
+    '-s:Server address'
+    '--server:Server address'
+    '-c:Client config file'
+    '--config:Client config file'
+    '--lang:Output language'
+    '--json:Print a single JSON document'
+    '--no-notify:Disable desktop notifications'
+    '-q:Suppress progress and job logs'
+    '--quiet:Suppress progress and job logs'
+    '--non-interactive:Script mode without prompts'
+    '--script:Script mode without prompts'
+    '--show-unchanged:Show unchanged entries in preview trees'
+    '-V:Show client version'
+    '--version:Show client version'
+    '-h:Show help'
+    '--help:Show help'
+  )
+
+  if [[ "$cur" == -* ]]; then
+    local -a opts=("${global_opts[@]}")
+    case "$cmd" in
+      preview)
+        if [[ "$sub" != "show" ]]; then
+          opts+=('--app:App id' '--appids:Comma-separated app ids' '--version-code:Version code')
+        fi ;;
+      publish)
+        opts+=('--upload:Existing upload id' '--preview:Existing preview id' '--app:App id' '--appids:Comma-separated app ids' '--version-code:Version code' '--yes:Skip final publish confirmation' '--ack:Acknowledge warnings' '--dry-run:Stop after preview' '--typed:Confirm replacement text') ;;
+      job)
+        opts+=('--follow:Poll until the job finishes') ;;
+      metadata)
+        if [[ "$sub" == "edit" ]]; then opts+=("${meta_opts[@]}"); fi ;;
+    esac
+    _describe -t options 'option' opts
+    return
+  fi
+
+  local -a commands=(
+    'info:Show server version, API version and limits'
+    'repos:List configured repositories'
+    'apps:List scanned apps'
+    'app:Show app details'
+    'upload:Upload APKs and wait for scanning'
+    'uploads:List uploads'
+    'upload-show:Show upload details'
+    'preview:Create or show a preview'
+    'publish:Upload, preview, confirm and publish'
+    'job:Show a job'
+    'metadata:Show, edit or upload metadata'
+    'menu:Open the interactive menu'
+    'help:Show command help'
+  )
+
+  case "$cmd" in
+    "")
+      _describe -t commands 'fdroid-repo-client command' commands
+      ;;
+    help)
+      if (( ${#pos[@]} == 1 )); then
+        _describe -t commands 'fdroid-repo-client command' commands
+      fi
+      ;;
+    upload|publish)
+      _files
+      ;;
+    preview)
+      if (( ${#pos[@]} == 1 )); then
+        _values 'preview command' show
+      fi
+      ;;
+    metadata)
+      if (( ${#pos[@]} == 1 )); then
+        _values 'metadata command' show edit upload
+      elif [[ "$sub" == "upload" && ${#pos[@]} -eq 3 ]]; then
+        _files
+      fi
+      ;;
+  esac
+}
+
+_fdroid_repo_client "$@"

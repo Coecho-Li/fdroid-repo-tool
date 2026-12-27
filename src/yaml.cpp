@@ -1,8 +1,12 @@
 #include "yaml.hpp"
 
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cerrno>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -212,15 +216,27 @@ Json parse_helper(const RunOutput& r, std::string* error) {
 }
 
 std::string yaml_scalar(const std::string& s) {
-  // Single-quoted YAML scalars are unambiguous and do not need escaping except
-  // for the quote itself, which is doubled.
-  if (s.empty()) return "''";
-  std::string out = "'";
-  for (char c : s) {
-    if (c == '\'') out += "''";
-    else out.push_back(c);
+  // Always emit a double-quoted YAML scalar so newlines, quotes and control
+  // characters from APK-derived strings cannot break the generated document.
+  std::string out = "\"";
+  for (unsigned char c : s) {
+    switch (c) {
+      case '\\': out += "\\\\"; break;
+      case '"': out += "\\\""; break;
+      case '\n': out += "\\n"; break;
+      case '\r': out += "\\r"; break;
+      case '\t': out += "\\t"; break;
+      default:
+        if (c < 0x20 || c == 0x7f) {
+          char buf[8];
+          std::snprintf(buf, sizeof buf, "\\x%02x", c);
+          out += buf;
+        } else {
+          out.push_back(static_cast<char>(c));
+        }
+    }
   }
-  out += "'";
+  out += '"';
   return out;
 }
 
@@ -358,7 +374,8 @@ std::map<std::string, MetadataInfo> load_metadata_for(const Repo& repo,
 }
 
 bool write_metadata_skeleton(const Repo& repo, const std::string& appid,
-                             const std::string& display_name, long long version_code,
+                             const std::string& display_name,
+                             const std::vector<SkeletonBuild>& builds,
                              std::string* error) {
   fs::path p = metadata_path(repo, appid);
   std::error_code ec;
@@ -378,19 +395,36 @@ bool write_metadata_skeleton(const Repo& repo, const std::string& appid,
     return false;
   }
   std::string name = display_name.empty() ? appid : display_name;
+  std::vector<SkeletonBuild> versions = builds;
+  std::sort(versions.begin(), versions.end(),
+            [](const SkeletonBuild& a, const SkeletonBuild& b) {
+              return a.version_code > b.version_code;
+            });
+  versions.erase(std::unique(versions.begin(), versions.end(),
+                             [](const SkeletonBuild& a, const SkeletonBuild& b) {
+                               return a.version_code == b.version_code;
+                             }),
+                 versions.end());
+  long long newest = versions.empty() ? 0 : versions.front().version_code;
   std::ostringstream os;
   os << "# created by fdroid-repo-tool; review the fields before publishing\n";
+  os << "# TODO: fill in Summary, Description, License, SourceCode, etc.\n";
   (void)repo;
+  // Only write fields that were actually derived from the APK.  Empty scalar
+  // fields are omitted on purpose: fdroidserver applies its own defaults and
+  // some code paths expect a non-empty License.
   os << "Categories:\n  - 'Uncategorized'\n";
   os << "Name: " << yaml_scalar(name) << "\n";
-  os << "AuthorName: ''\n";
-  os << "Summary: ''\n";
-  os << "Description: ''\n";
-  os << "WebSite: ''\n";
-  os << "IssueTracker: ''\n";
-  os << "SourceCode: ''\n";
-  os << "License: ''\n";
-  os << "CurrentVersionCode: " << version_code << "\n";
+  if (!versions.empty()) {
+    os << "Builds:\n";
+    for (const auto& b : versions) {
+      os << "  - versionCode: " << b.version_code << "\n";
+      if (!b.version_name.empty()) {
+        os << "    versionName: " << yaml_scalar(b.version_name) << "\n";
+      }
+    }
+  }
+  if (newest > 0) os << "CurrentVersionCode: " << newest << "\n";
 
   fs::path tmp = p;
   tmp += ".tmp";
@@ -461,6 +495,92 @@ bool save_metadata(const Repo& repo, const std::string& appid, const MetadataEdi
   if (!j.get("ok") || !j.get("ok")->as_bool()) {
     const Json* e = j.get("error");
     if (error) *error = e ? e->as_string() : std::string("metadata helper failed");
+    return false;
+  }
+  return true;
+}
+
+bool save_metadata_raw(const Repo& repo, const std::string& appid,
+                       const std::string& content, std::string* error) {
+  if (appid.empty()) {
+    if (error) *error = "empty app id";
+    return false;
+  }
+  fs::path p = metadata_path(repo, appid);
+  fs::path dir = p.parent_path();
+  std::error_code ec;
+  fs::create_directories(dir, ec);
+  if (ec) {
+    if (error) *error = "cannot create " + dir.string() + ": " + ec.message();
+    return false;
+  }
+  if (!directory_writable(dir)) {
+    if (error) *error = "metadata directory is not writable: " + dir.string();
+    return false;
+  }
+  std::string templ = (dir / ".metadata-XXXXXX").string();
+  std::vector<char> buf(templ.begin(), templ.end());
+  buf.push_back('\0');
+  int fd = ::mkstemp(buf.data());
+  if (fd < 0) {
+    if (error) *error = "cannot create temporary metadata file: " + std::string(std::strerror(errno));
+    return false;
+  }
+  fs::path tmp = buf.data();
+  auto cleanup = [&]() {
+    if (fd >= 0) {
+      ::close(fd);
+      fd = -1;
+    }
+    std::error_code rm_ec;
+    fs::remove(tmp, rm_ec);
+  };
+  std::size_t off = 0;
+  while (off < content.size()) {
+    ssize_t n = ::write(fd, content.data() + off, content.size() - off);
+    if (n < 0) {
+      if (errno == EINTR) continue;
+      if (error) *error = std::string("cannot write metadata: ") + std::strerror(errno);
+      cleanup();
+      return false;
+    }
+    off += static_cast<std::size_t>(n);
+  }
+  if (::fsync(fd) != 0) {
+    if (error) *error = std::string("cannot sync metadata: ") + std::strerror(errno);
+    cleanup();
+    return false;
+  }
+  if (::close(fd) != 0) {
+    fd = -1;
+    if (error) *error = std::string("cannot close metadata: ") + std::strerror(errno);
+    cleanup();
+    return false;
+  }
+  fd = -1;
+
+  // Validate the uploaded YAML before replacing the live file.
+  RunOutput r = run_python(kMetadataScript, {tmp.string()});
+  std::string perr;
+  Json j = parse_helper(r, &perr);
+  if (!perr.empty()) {
+    cleanup();
+    if (error) *error = perr;
+    return false;
+  }
+  const Json* ok = j.get("ok");
+  if (ok == nullptr || !ok->is_bool() || !ok->boolean) {
+    const Json* e = j.get("error");
+    std::string msg = e ? e->as_string() : std::string("invalid metadata YAML");
+    cleanup();
+    if (error) *error = msg;
+    return false;
+  }
+  ::chmod(tmp.c_str(), 0644);
+  fs::rename(tmp, p, ec);
+  if (ec) {
+    cleanup();
+    if (error) *error = "cannot rename " + tmp.string() + ": " + ec.message();
     return false;
   }
   return true;

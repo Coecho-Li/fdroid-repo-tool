@@ -1,12 +1,15 @@
 #include "http.hpp"
 
 #include <arpa/inet.h>
+#include <fcntl.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <signal.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/time.h>
+#include <sys/un.h>
 #include <unistd.h>
 
 #include <algorithm>
@@ -15,6 +18,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <sstream>
 #include <thread>
 
@@ -22,7 +26,8 @@ namespace frt::web {
 namespace {
 
 constexpr std::size_t kMaxHeader = 32 * 1024;
-constexpr std::size_t kMaxBody = 4 * 1024 * 1024;
+constexpr std::size_t kMaxMultipartHeaders = 64 * 1024;
+constexpr std::size_t kMaxFieldBytes = 1024 * 1024;
 
 volatile sig_atomic_t g_signal_stop = 0;
 
@@ -55,13 +60,20 @@ const char* reason_phrase(int status) {
   switch (status) {
     case 200: return "OK";
     case 201: return "Created";
+    case 202: return "Accepted";
+    case 204: return "No Content";
     case 303: return "See Other";
     case 400: return "Bad Request";
     case 403: return "Forbidden";
     case 404: return "Not Found";
     case 405: return "Method Not Allowed";
+    case 409: return "Conflict";
+    case 410: return "Gone";
     case 411: return "Length Required";
     case 413: return "Payload Too Large";
+    case 415: return "Unsupported Media Type";
+    case 422: return "Unprocessable Entity";
+    case 429: return "Too Many Requests";
     case 500: return "Internal Server Error";
     case 501: return "Not Implemented";
     default: return "OK";
@@ -105,6 +117,8 @@ void send_response(int fd, const Response& r) {
 }
 
 struct ListenSpec {
+  bool unix_socket = false;
+  std::string unix_path;
   std::string host = "127.0.0.1";
   std::string port = "8080";
 };
@@ -112,6 +126,13 @@ struct ListenSpec {
 ListenSpec parse_listen(const std::string& spec) {
   ListenSpec s;
   if (spec.empty()) return s;
+  if (spec.rfind("unix:", 0) == 0) {
+    s.unix_socket = true;
+    std::string path = spec.substr(5);
+    if (path.rfind("//", 0) == 0) path = path.substr(2);
+    s.unix_path = path;
+    return s;
+  }
   std::string value = spec;
   if (!value.empty() && value[0] == '[') {
     auto close = value.find(']');
@@ -130,6 +151,330 @@ ListenSpec parse_listen(const std::string& spec) {
     s.port = value.substr(colon + 1);
   }
   return s;
+}
+
+std::string extract_ct_param(const std::string& value, const std::string& key) {
+  std::string low = lower(value);
+  std::size_t pos = 0;
+  while (pos < low.size()) {
+    std::size_t semi = low.find(';', pos);
+    std::string part = trim(value.substr(pos, semi == std::string::npos ? std::string::npos
+                                                                       : semi - pos));
+    std::string lpart = lower(part);
+    if (lpart.rfind(key + "=", 0) == 0) {
+      std::string v = trim(part.substr(key.size() + 1));
+      if (v.size() >= 2 && v.front() == '"' && v.back() == '"') {
+        v = v.substr(1, v.size() - 2);
+      }
+      return v;
+    }
+    if (semi == std::string::npos) break;
+    pos = semi + 1;
+  }
+  return {};
+}
+
+bool parse_headers_block(const std::string& block, std::string* disp, std::string* ctype) {
+  std::size_t pos = 0;
+  while (pos <= block.size()) {
+    std::size_t nl = block.find("\r\n", pos);
+    std::string line =
+        block.substr(pos, nl == std::string::npos ? std::string::npos : nl - pos);
+    if (!line.empty()) {
+      auto colon = line.find(':');
+      if (colon != std::string::npos) {
+        std::string name = lower(trim(line.substr(0, colon)));
+        std::string value = trim(line.substr(colon + 1));
+        if (name == "content-disposition") *disp = value;
+        else if (name == "content-type") *ctype = value;
+      }
+    }
+    if (nl == std::string::npos) break;
+    pos = nl + 2;
+  }
+  return true;
+}
+
+std::string disposition_param(const std::string& header, const std::string& key) {
+  std::string low = lower(header);
+  std::string needle = key + "=";
+  std::size_t pos = 0;
+  while ((pos = low.find(needle, pos)) != std::string::npos) {
+    bool boundary_ok = pos == 0 || low[pos - 1] == ';' || low[pos - 1] == ' ' ||
+                       low[pos - 1] == '\t';
+    if (boundary_ok) {
+      std::size_t vpos = pos + needle.size();
+      while (vpos < header.size() && (header[vpos] == ' ' || header[vpos] == '\t')) ++vpos;
+      if (vpos < header.size() && header[vpos] == '"') {
+        std::string out;
+        ++vpos;
+        while (vpos < header.size() && header[vpos] != '"') {
+          if (header[vpos] == '\\' && vpos + 1 < header.size()) ++vpos;
+          out.push_back(header[vpos++]);
+        }
+        return out;
+      }
+      std::size_t end = header.find(';', vpos);
+      return trim(header.substr(vpos, end == std::string::npos ? std::string::npos : end - vpos));
+    }
+    pos += needle.size();
+  }
+  return {};
+}
+
+std::string safe_basename(std::string name) {
+  std::replace(name.begin(), name.end(), '\\', '/');
+  auto slash = name.rfind('/');
+  if (slash != std::string::npos) name = name.substr(slash + 1);
+  std::string out;
+  out.reserve(name.size());
+  for (unsigned char c : name) {
+    if (c < 0x20 || c == 0x7f) continue;
+    out.push_back(static_cast<char>(c));
+  }
+  if (out.size() > 255) out = out.substr(0, 255);
+  return out;
+}
+
+class MultipartParser {
+ public:
+  MultipartParser(Request* req, std::string boundary, const ServerOptions& opts)
+      : req_(req), boundary_(std::move(boundary)), opts_(opts) {
+    delimiter_ = "\r\n--" + boundary_;
+  }
+
+  ~MultipartParser() { cleanup_current(); }
+
+  bool feed(const char* data, std::size_t len, std::string* err) {
+    if (state_ == State::Done) return true;
+    buf_.append(data, len);
+    return process(err);
+  }
+
+  bool finish(std::string* err) {
+    if (state_ == State::Done) return true;
+    if (err) *err = "truncated multipart body";
+    return false;
+  }
+
+  bool done() const { return state_ == State::Done; }
+
+  void rollback() {
+    cleanup_current();
+    for (const auto& f : req_->files) {
+      std::error_code ec;
+      fs::remove(f.path, ec);
+    }
+    req_->files.clear();
+    req_->form.clear();
+    req_->form_all.clear();
+  }
+
+ private:
+  enum class State { Preamble, AfterBoundary, Headers, Body, Done };
+
+  bool process(std::string* err) {
+    for (;;) {
+      if (state_ == State::Preamble) {
+        std::string token = "--" + boundary_;
+        auto pos = buf_.find(token);
+        if (pos == std::string::npos) {
+          if (buf_.size() > token.size() + 4096) {
+            if (err) *err = "multipart boundary not found";
+            return false;
+          }
+          return true;
+        }
+        buf_.erase(0, pos + token.size());
+        state_ = State::AfterBoundary;
+      } else if (state_ == State::AfterBoundary) {
+        if (buf_.size() < 2) return true;
+        if (buf_.compare(0, 2, "--") == 0) {
+          state_ = State::Done;
+          buf_.clear();
+          return true;
+        }
+        if (buf_.compare(0, 2, "\r\n") != 0) {
+          if (err) *err = "malformed multipart boundary";
+          return false;
+        }
+        buf_.erase(0, 2);
+        state_ = State::Headers;
+      } else if (state_ == State::Headers) {
+        auto pos = buf_.find("\r\n\r\n");
+        if (pos == std::string::npos) {
+          if (buf_.size() > kMaxMultipartHeaders) {
+            if (err) *err = "multipart part headers too large";
+            return false;
+          }
+          return true;
+        }
+        std::string block = buf_.substr(0, pos);
+        buf_.erase(0, pos + 4);
+        if (!begin_part(block, err)) return false;
+        state_ = State::Body;
+      } else if (state_ == State::Body) {
+        auto pos = buf_.find(delimiter_);
+        if (pos != std::string::npos) {
+          if (!write_current(buf_.data(), pos, err)) return false;
+          buf_.erase(0, pos + delimiter_.size());
+          if (!finish_part(err)) return false;
+          state_ = State::AfterBoundary;
+        } else {
+          std::size_t keep = delimiter_.size() - 1;
+          if (buf_.size() > keep) {
+            std::size_t n = buf_.size() - keep;
+            if (!write_current(buf_.data(), n, err)) return false;
+            buf_.erase(0, n);
+          }
+          return true;
+        }
+      } else {
+        return true;
+      }
+    }
+  }
+
+  bool begin_part(const std::string& block, std::string* err) {
+    std::string disp;
+    std::string ctype;
+    parse_headers_block(block, &disp, &ctype);
+    if (lower(disp).rfind("form-data", 0) != 0) {
+      if (err) *err = "multipart part is not form-data";
+      return false;
+    }
+    current_field_ = disposition_param(disp, "name");
+    std::string low = lower(disp);
+    bool is_file = low.find("filename=") != std::string::npos ||
+                   low.find("filename*=") != std::string::npos;
+    current_filename_ = is_file ? safe_basename(disposition_param(disp, "filename")) : "";
+    current_type_ = ctype;
+    current_size_ = 0;
+    current_is_file_ = is_file;
+    if (is_file) {
+      if (req_->files.size() >= opts_.max_upload_files) {
+        if (err) *err = "too many files in upload";
+        return false;
+      }
+      if (!open_temp_file(err)) return false;
+    } else {
+      field_value_.clear();
+    }
+    if (current_field_.empty()) {
+      if (err) *err = "multipart part has no name";
+      return false;
+    }
+    return true;
+  }
+
+  bool open_temp_file(std::string* err) {
+    fs::path dir = opts_.upload_tmp_dir;
+    if (dir.empty()) {
+      std::error_code ec;
+      dir = fs::temp_directory_path(ec) / "frt-uploads";
+    }
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    if (ec) {
+      if (err) *err = "cannot create upload temp directory: " + ec.message();
+      return false;
+    }
+    std::string templ = (dir / "upload-XXXXXX").string();
+    std::vector<char> buf(templ.begin(), templ.end());
+    buf.push_back('\0');
+    int fd = ::mkstemp(buf.data());
+    if (fd < 0) {
+      if (err) *err = std::string("cannot create temp file: ") + std::strerror(errno);
+      return false;
+    }
+    ::fcntl(fd, F_SETFD, FD_CLOEXEC);
+    current_fd_ = fd;
+    current_path_ = buf.data();
+    return true;
+  }
+
+  bool write_current(const char* data, std::size_t len, std::string* err) {
+    if (len == 0) return true;
+    if (current_is_file_) {
+      std::size_t off = 0;
+      while (off < len) {
+        ssize_t n = ::write(current_fd_, data + off, len - off);
+        if (n < 0) {
+          if (errno == EINTR) continue;
+          if (err) *err = std::string("cannot write upload: ") + std::strerror(errno);
+          return false;
+        }
+        off += static_cast<std::size_t>(n);
+      }
+      current_size_ += len;
+    } else {
+      if (field_value_.size() + len > kMaxFieldBytes) {
+        if (err) *err = "multipart field too large";
+        return false;
+      }
+      field_value_.append(data, len);
+      current_size_ += len;
+    }
+    return true;
+  }
+
+  bool finish_part(std::string* err) {
+    (void)err;
+    if (current_is_file_) {
+      if (current_fd_ >= 0) {
+        ::close(current_fd_);
+        current_fd_ = -1;
+      }
+      UploadedFile f;
+      f.field = current_field_;
+      f.filename = current_filename_;
+      f.path = current_path_;
+      f.content_type = current_type_;
+      f.size = current_size_;
+      req_->files.push_back(std::move(f));
+      current_path_.clear();
+    } else {
+      req_->form[current_field_] = field_value_;
+      req_->form_all[current_field_].push_back(std::move(field_value_));
+      field_value_.clear();
+    }
+    current_is_file_ = false;
+    return true;
+  }
+
+  void cleanup_current() {
+    if (current_fd_ >= 0) {
+      ::close(current_fd_);
+      current_fd_ = -1;
+    }
+    if (!current_path_.empty()) {
+      std::error_code ec;
+      fs::remove(current_path_, ec);
+      current_path_.clear();
+    }
+  }
+
+  Request* req_;
+  std::string boundary_;
+  ServerOptions opts_;
+  std::string delimiter_;
+  State state_ = State::Preamble;
+  std::string buf_;
+  std::string current_field_;
+  std::string current_filename_;
+  std::string current_type_;
+  fs::path current_path_;
+  int current_fd_ = -1;
+  bool current_is_file_ = false;
+  std::uint64_t current_size_ = 0;
+  std::string field_value_;
+};
+
+void cleanup_request_files(Request* req) {
+  for (const auto& f : req->files) {
+    std::error_code ec;
+    fs::remove(f.path, ec);
+  }
 }
 
 }  // namespace
@@ -245,6 +590,14 @@ Response Response::text(std::string body, int status) {
   return r;
 }
 
+Response Response::json(Json body, int status) {
+  Response r;
+  r.status = status;
+  r.content_type = "application/json; charset=utf-8";
+  r.body = body.dump();
+  return r;
+}
+
 Response Response::redirect(std::string location) {
   Response r;
   r.status = 303;
@@ -253,19 +606,65 @@ Response Response::redirect(std::string location) {
   return r;
 }
 
-Server::Server(std::string listen, Handler handler)
-    : listen_(std::move(listen)), handler_(std::move(handler)) {}
+Server::Server(std::string listen, Handler handler, ServerOptions options)
+    : listen_(std::move(listen)),
+      handler_(std::move(handler)),
+      options_(std::move(options)) {}
 
 Server::~Server() {
   stop();
+  join_threads();
   if (listen_fd_ >= 0) {
     ::close(listen_fd_);
     listen_fd_ = -1;
+  }
+  if (!unix_path_.empty()) {
+    std::error_code ec;
+    fs::remove(unix_path_, ec);
   }
 }
 
 bool Server::start(std::string* error) {
   ListenSpec spec = parse_listen(listen_);
+  if (spec.unix_socket) {
+    if (spec.unix_path.empty()) {
+      if (error) *error = "unix listen address needs a socket path";
+      return false;
+    }
+    sockaddr_un addr{};
+    if (spec.unix_path.size() >= sizeof(addr.sun_path)) {
+      if (error) *error = "unix socket path is too long: " + spec.unix_path;
+      return false;
+    }
+    struct stat st{};
+    if (::lstat(spec.unix_path.c_str(), &st) == 0) {
+      if (!S_ISSOCK(st.st_mode)) {
+        if (error) *error = "refusing to remove non-socket path: " + spec.unix_path;
+        return false;
+      }
+      ::unlink(spec.unix_path.c_str());
+    }
+    int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) {
+      if (error) *error = std::string("cannot create unix socket: ") + std::strerror(errno);
+      return false;
+    }
+    addr.sun_family = AF_UNIX;
+    std::strncpy(addr.sun_path, spec.unix_path.c_str(), sizeof(addr.sun_path) - 1);
+    if (::bind(fd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 ||
+        ::listen(fd, 64) != 0) {
+      if (error) {
+        *error = "cannot listen on unix:" + spec.unix_path + ": " + std::strerror(errno);
+      }
+      ::close(fd);
+      return false;
+    }
+    listen_fd_ = fd;
+    unix_path_ = spec.unix_path;
+    url_ = "unix:" + spec.unix_path;
+    return true;
+  }
+
   addrinfo hints{};
   hints.ai_family = AF_UNSPEC;
   hints.ai_socktype = SOCK_STREAM;
@@ -318,8 +717,14 @@ bool Server::start(std::string* error) {
   return true;
 }
 
+void Server::join_threads() {
+  std::unique_lock<std::mutex> lock(conn_mu_);
+  conn_cv_.wait(lock, [this] { return active_connections_ == 0; });
+}
+
 void Server::run() {
   running_ = true;
+  g_signal_stop = 0;
   struct sigaction sa {};
   sa.sa_handler = on_signal;
   sigemptyset(&sa.sa_mask);
@@ -341,9 +746,25 @@ void Server::run() {
       if (errno == EINTR) continue;
       continue;
     }
+    {
+      std::lock_guard<std::mutex> lock(conn_mu_);
+      ++active_connections_;
+    }
     try {
-      std::thread([this, client] { handle_connection(client); }).detach();
+      std::thread([this, client] {
+        try {
+          handle_connection(client);
+        } catch (...) {
+        }
+        std::lock_guard<std::mutex> lock(conn_mu_);
+        if (--active_connections_ == 0) conn_cv_.notify_all();
+      }).detach();
     } catch (...) {
+      {
+        std::lock_guard<std::mutex> lock(conn_mu_);
+        --active_connections_;
+      }
+      conn_cv_.notify_all();
       ::close(client);
     }
   }
@@ -351,6 +772,12 @@ void Server::run() {
   if (listen_fd_ >= 0) {
     ::close(listen_fd_);
     listen_fd_ = -1;
+  }
+  join_threads();
+  if (!unix_path_.empty()) {
+    std::error_code ec;
+    fs::remove(unix_path_, ec);
+    unix_path_.clear();
   }
 }
 
@@ -360,13 +787,22 @@ void Server::stop() {
 }
 
 void Server::handle_connection(int fd) {
-  timeval tv{15, 0};
+  timeval tv{60, 0};
   ::setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
   ::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv);
 
-  auto fail = [fd](int status) {
-    Response r = Response::text(std::string(reason_phrase(status)) + "\n", status);
-    send_response(fd, r);
+  Request req;
+  auto fail = [&](int status, const std::string& code, const std::string& message) {
+    if (req.is_api()) {
+      Json err = Json::make_object();
+      err["code"] = Json::make_string(code);
+      err["message"] = Json::make_string(message);
+      Json root = Json::make_object();
+      root["error"] = std::move(err);
+      send_response(fd, Response::json(std::move(root), status));
+    } else {
+      send_response(fd, Response::text(message + "\n", status));
+    }
     ::close(fd);
   };
 
@@ -374,27 +810,27 @@ void Server::handle_connection(int fd) {
   std::size_t header_end = std::string::npos;
   while (header_end == std::string::npos) {
     if (buf.size() > kMaxHeader) {
-      fail(413);
+      fail(413, "request_too_large", "request headers too large");
       return;
     }
     char chunk[8192];
     ssize_t n = ::recv(fd, chunk, sizeof chunk, 0);
     if (n <= 0) {
-      fail(400);
+      if (n < 0 && errno == EINTR) continue;
+      fail(400, "bad_request", "malformed request");
       return;
     }
     buf.append(chunk, static_cast<std::size_t>(n));
     header_end = buf.find("\r\n\r\n");
   }
 
-  Request req;
   std::string head = buf.substr(0, header_end);
   std::string body = buf.substr(header_end + 4);
 
   std::istringstream lines(head);
   std::string line;
   if (!std::getline(lines, line)) {
-    fail(400);
+    fail(400, "bad_request", "malformed request");
     return;
   }
   if (!line.empty() && line.back() == '\r') line.pop_back();
@@ -403,11 +839,11 @@ void Server::handle_connection(int fd) {
     std::string target;
     std::string version;
     if (!(first >> req.method >> target >> version)) {
-      fail(400);
+      fail(400, "bad_request", "malformed request line");
       return;
     }
     if (version.rfind("HTTP/", 0) != 0) {
-      fail(400);
+      fail(400, "bad_request", "unsupported HTTP version");
       return;
     }
     auto qpos = target.find('?');
@@ -428,66 +864,130 @@ void Server::handle_connection(int fd) {
     if (colon == std::string::npos) continue;
     headers[lower(trim(line.substr(0, colon)))] = trim(line.substr(colon + 1));
   }
+  req.content_type = headers.count("content-type") ? headers["content-type"] : "";
+  std::string ct_lower = lower(req.content_type);
 
+  if (headers.count("transfer-encoding")) {
+    fail(411, "length_required", "chunked request bodies are not supported");
+    return;
+  }
   std::size_t content_length = 0;
-  bool too_large = false;
   if (auto it = headers.find("content-length"); it != headers.end()) {
     char* end = nullptr;
+    errno = 0;
     unsigned long long v = std::strtoull(it->second.c_str(), &end, 10);
-    if (end == it->second.c_str()) {
-      fail(400);
+    if (errno != 0 || end == it->second.c_str() || !end || *end != '\0') {
+      fail(400, "bad_request", "invalid Content-Length");
       return;
     }
     content_length = static_cast<std::size_t>(v);
-    too_large = content_length > kMaxBody;
   }
-  if (too_large) {
-    fail(413);
-    return;
-  }
-  if (headers.count("transfer-encoding")) {
-    fail(411);
-    return;
-  }
-  while (body.size() < content_length) {
-    char chunk[8192];
-    ssize_t n = ::recv(fd, chunk, sizeof chunk, 0);
-    if (n <= 0) {
-      fail(400);
-      return;
-    }
-    body.append(chunk, static_cast<std::size_t>(n));
-    if (body.size() > kMaxBody + kMaxHeader) {
-      fail(413);
-      return;
-    }
-  }
-  body.resize(content_length);
 
-  if (req.method == "POST") {
-    std::string ct = lower(headers["content-type"]);
-    if (ct.find("application/x-www-form-urlencoded") != std::string::npos) {
-      for (auto& [k, v] : parse_pairs(body, true)) {
+  const bool multipart = req.method == "POST" || req.method == "PUT" || req.method == "PATCH"
+                             ? ct_lower.rfind("multipart/form-data", 0) == 0
+                             : false;
+  if (multipart) {
+    if (content_length > options_.max_upload_bytes) {
+      fail(413, "upload_too_large", "upload exceeds size limit");
+      return;
+    }
+    std::string boundary = extract_ct_param(req.content_type, "boundary");
+    if (boundary.empty() || boundary.find('\r') != std::string::npos ||
+        boundary.find('\n') != std::string::npos) {
+      fail(400, "bad_request", "multipart boundary is missing or invalid");
+      return;
+    }
+    MultipartParser parser(&req, boundary, options_);
+    std::string perr;
+    if (body.size() > content_length) body.resize(content_length);
+    if (content_length > 0 && !body.empty()) {
+      if (!parser.feed(body.data(), body.size(), &perr)) {
+        parser.rollback();
+        fail(400, perr.find("too many files") != std::string::npos ? "too_many_files" : "bad_request",
+             perr);
+        return;
+      }
+    }
+    std::size_t received = body.size();
+    while (received < content_length) {
+      char chunk[64 * 1024];
+      std::size_t want = std::min<std::size_t>(sizeof chunk, content_length - received);
+      ssize_t n = ::recv(fd, chunk, want, 0);
+      if (n <= 0) {
+        if (n < 0 && errno == EINTR) continue;
+        parser.rollback();
+        fail(400, "bad_request", "incomplete request body");
+        return;
+      }
+      received += static_cast<std::size_t>(n);
+      if (!parser.feed(chunk, static_cast<std::size_t>(n), &perr)) {
+        parser.rollback();
+        fail(400, perr.find("too many files") != std::string::npos ? "too_many_files" : "bad_request",
+             perr);
+        return;
+      }
+    }
+    if (!parser.finish(&perr)) {
+      parser.rollback();
+      fail(400, "bad_request", perr);
+      return;
+    }
+  } else {
+    if (content_length > options_.max_body_bytes) {
+      fail(413, req.is_api() ? "request_too_large" : "request_too_large",
+           "request body too large");
+      return;
+    }
+    if (body.size() > content_length) body.resize(content_length);
+    while (body.size() < content_length) {
+      char chunk[64 * 1024];
+      std::size_t want = std::min<std::size_t>(sizeof chunk, content_length - body.size());
+      ssize_t n = ::recv(fd, chunk, want, 0);
+      if (n <= 0) {
+        if (n < 0 && errno == EINTR) continue;
+        fail(400, "bad_request", "incomplete request body");
+        return;
+      }
+      body.append(chunk, static_cast<std::size_t>(n));
+    }
+    body.resize(content_length);
+    req.body = std::move(body);
+    if (ct_lower.find("application/x-www-form-urlencoded") != std::string::npos) {
+      for (auto& [k, v] : parse_pairs(req.body, true)) {
         req.form.emplace(k, v);
         req.form_all[k].push_back(std::move(v));
       }
     }
   }
 
-  if (req.method != "GET" && req.method != "POST") {
-    fail(405);
-    return;
-  }
-
   Response response;
   try {
     response = handler_(req);
   } catch (const std::exception& e) {
-    response = Response::text(std::string("internal error: ") + e.what() + "\n", 500);
+    if (req.is_api()) {
+      Json err = Json::make_object();
+      err["code"] = Json::make_string("internal_error");
+      err["message"] = Json::make_string(e.what());
+      Json root = Json::make_object();
+      root["error"] = std::move(err);
+      response = Response::json(std::move(root), 500);
+    } else {
+      response = Response::text(std::string("internal error: ") + e.what() + "\n", 500);
+    }
   } catch (...) {
-    response = Response::text("internal error\n", 500);
+    if (req.is_api()) {
+      Json err = Json::make_object();
+      err["code"] = Json::make_string("internal_error");
+      err["message"] = Json::make_string("internal error");
+      Json root = Json::make_object();
+      root["error"] = std::move(err);
+      response = Response::json(std::move(root), 500);
+    } else {
+      response = Response::text("internal error\n", 500);
+    }
   }
   send_response(fd, response);
+  cleanup_request_files(&req);
   ::close(fd);
 }
 

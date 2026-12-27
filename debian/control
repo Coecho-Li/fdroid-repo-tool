@@ -9,10 +9,22 @@ Rules-Requires-Root: no
 
 Package: fdroid-repo-tool
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, fdroidserver, apksigner, python3, python3-yaml, androguard, default-jdk-headless
+Depends: ${shlibs:Depends}, ${misc:Depends}, fdroidserver, apksigner, python3, python3-yaml, python3-pil, androguard, default-jdk-headless
 Description: F-Droid repository release gate with TUI and web UI
  Scan APK artifacts, validate them against metadata and the published index,
  preview the fdroidserver index diff, publish through fdroid update, and
  verify the result.  The TUI is the default interface; the web command starts
  a local administrative UI for creating and editing metadata and publishing
  without authentication of its own.
+
+Package: fdroid-repo-client
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Suggests: libnotify-bin, fdroid-repo-tool
+Description: Standalone command-line client for fdroid-repo-tool
+ A small terminal client for the fdroid-repo-tool /api/v1 service.  It
+ uploads APKs, creates and publishes previews with explicit confirmation
+ gates, shows asynchronous job logs, edits metadata, provides interactive
+ selectors, desktop notifications and shell completions.  It talks to a
+ local or remote --web process over HTTP or a Unix socket and does not
+ depend on FTXUI, curl or the server's Python runtime.

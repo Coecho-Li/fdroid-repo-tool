@@ -377,8 +377,8 @@ string page_preview(const PreviewView& view) {
          << "value=\"" << html_escape(view.id) << "\"><button type=\"submit\">"
          << html_escape(tr("web.publish_now")) << "</button></form>";
   }
-  body << "<span class=\"muted\">" << html_escape(trf("cli.issues", view.blocks, view.warns, 0))
-       << "</span></div>";
+  body << "<span class=\"muted\">"
+       << html_escape(trf("cli.issues", view.blocks, view.warns, view.oks)) << "</span></div>";
 
   body << "<h2>" << html_escape(tr("ui.tab_checks")) << "</h2>";
   body << issues_html(view.issues, false);

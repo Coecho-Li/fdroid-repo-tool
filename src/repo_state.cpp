@@ -76,6 +76,20 @@ RepoState load_repo_state(const Repo& repo) {
     app.appid = appid;
     if (const Json* meta = appobj.get("metadata"); meta && meta->is_object()) {
       app.preferred_signer = pick_string(meta, "preferredSigner");
+      if (const Json* icons = meta->get("icon"); icons && icons->is_object()) {
+        for (const auto& [locale, entry] : icons->fields()) {
+          if (!entry.is_object()) continue;
+          PublishedIcon icon;
+          icon.locale = locale;
+          icon.file_name = pick_string(&entry, "name");
+          if (!icon.file_name.empty() && icon.file_name.front() == '/') {
+            icon.file_name.erase(0, 1);
+          }
+          icon.sha256 = pick_string(&entry, "sha256");
+          icon.size = static_cast<std::uint64_t>(pick_i64(&entry, "size"));
+          if (!icon.file_name.empty()) app.icons.push_back(std::move(icon));
+        }
+      }
     }
     const Json* versions = appobj.get("versions");
     if (versions != nullptr && versions->is_object()) {

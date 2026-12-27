@@ -150,6 +150,22 @@ assert len(data) == ver["file"]["size"]
 assert pkg["metadata"]["preferredSigner"]
 assert ver["manifest"]["signer"]["sha256"]
 assert os.path.exists(os.path.join(work, "repo", "index-v1.jar"))
+
+entry = json.load(open(os.path.join(work, "repo", "entry.json")))
+assert entry["index"]["name"] == "/index-v2.json"
+index_bytes = open(os.path.join(work, "repo", "index-v2.json"), "rb").read()
+assert hashlib.sha256(index_bytes).hexdigest() == entry["index"]["sha256"]
+assert os.path.exists(os.path.join(work, "repo", "entry.jar"))
+
+# When the tool extracted a localized icon, fdroid update must have ingested it.
+local_icon = os.path.join(work, "metadata", appid, "en-US", "icon.png")
+if os.path.exists(local_icon):
+    icon = pkg["metadata"].get("icon", {}).get("en-US")
+    assert icon, pkg["metadata"]
+    icon_path = os.path.join(work, "repo", icon["name"].lstrip("/"))
+    icon_bytes = open(icon_path, "rb").read()
+    assert hashlib.sha256(icon_bytes).hexdigest() == icon["sha256"]
+    assert len(icon_bytes) == icon["size"]
 print("index-v2.json OK:", name, len(data), "bytes")
 PY
 
