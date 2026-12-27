@@ -18,6 +18,13 @@ def all_error(msg):
     sys.exit(0)
 
 try:
+    # Keep androguard 4.x / loguru debug output out of the helper output.
+    from loguru import logger
+    logger.remove()
+except Exception:
+    pass
+
+try:
     from PIL import Image
 except Exception as e:
     all_error('Pillow (python3-pil) not available: ' + str(e))
@@ -31,9 +38,14 @@ except Exception:
         all_error('androguard not available: ' + str(e))
 
 try:
-    from androguard.core.bytecodes.axml import AXMLPrinter
+    # androguard 4.x moved AXMLPrinter to androguard.core.axml; 3.x uses
+    # androguard.core.bytecodes.axml.
+    from androguard.core.axml import AXMLPrinter
 except Exception:
-    AXMLPrinter = None
+    try:
+        from androguard.core.bytecodes.axml import AXMLPrinter
+    except Exception:
+        AXMLPrinter = None
 
 try:
     from xml.sax.saxutils import quoteattr
@@ -344,7 +356,11 @@ def pick_icon(apk_path):
                     return resize_cover(im, size)
                 except Exception:
                     return None
-            if not low.endswith('.xml') or AXMLPrinter is None:
+            if not low.endswith('.xml'):
+                return None
+            if AXMLPrinter is None:
+                xml_errors.append('cannot parse XML icon ' + str(entry) +
+                                  ': androguard AXMLPrinter unavailable')
                 return None
             try:
                 root = AXMLPrinter(zf.read(entry)).get_xml_obj()
@@ -507,8 +523,11 @@ def pick_icon(apk_path):
             # Fallback: adaptive icons / VectorDrawable XML layers.  These are
             # rasterized through cairosvg (optional recommended dependency).
             for entry in resolve_icon_xml_paths():
+                before_errors = len(xml_errors)
                 im = render_entry(entry, 0)
                 if im is None:
+                    if len(xml_errors) == before_errors:
+                        xml_errors.append('cannot render icon XML ' + str(entry))
                     continue
                 buf = io.BytesIO()
                 im.save(buf, 'PNG')

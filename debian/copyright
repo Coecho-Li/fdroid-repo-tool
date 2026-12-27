@@ -1,9 +1,9 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: fdroid-repo-tool
-Source: https://github.com/Jianyin-Li/fdroid-repo-tool
+Source: https://github.com/Coecho-Li/fdroid-repo-tool
 
 Files: *
-Copyright: 2026 Jianyin Li
+Copyright: 2026 Coecho-Li
 License: MIT
  Permission is hereby granted, free of charge, to any person obtaining a copy
  of this software and associated documentation files (the "Software"), to deal
