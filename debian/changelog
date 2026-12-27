@@ -3,6 +3,12 @@ fdroid-repo-tool (0.2.6) trixie; urgency=medium
   * Publish a single repository-import tarball built once in debian:trixie
     and dependency-checked on both debian:trixie and ubuntu:resolute.
     Remove the per-distribution tarballs to keep one shared reprepro pool.
+  * Avoid duplicate APK files in repo/ (old fdroid long-name files with the
+    same hash); remove redundant copies with rollback backup so
+    `fdroid update --rename-apks` no longer fails with duplicate hash errors.
+  * Web UI: stop full-page auto refresh; poll job/upload status with fetch and
+    update logs live, reloading only after completion.
+  * Web UI: modernized responsive styling and terminal-style logs.
 
  -- Jianyin Li <lixiaotumail@163.com>  Sun, 27 Dec 2026 16:20:00 +0800
 

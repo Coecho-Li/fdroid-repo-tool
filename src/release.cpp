@@ -110,6 +110,7 @@ PublishOutcome publish_selected(const Repo& repo, const Config& cfg,
     log("  " + trf("publish.icon_plan", op.appid, op.src.filename().string(), op.dst.string()) +
         "\n");
   }
+  for (const auto& p : plan.removals) log("  rm  " + p.string() + " (duplicate)\n");
   if (plan.needs_replace) log("  ! " + tr("publish.confirm_replace") + "\n");
 
   auto stream = [&](std::string_view text) { log(text); };

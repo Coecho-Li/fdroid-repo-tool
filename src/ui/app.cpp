@@ -496,6 +496,9 @@ Element dialog(App& a) {
                                op.dst.string())) |
                       dim);
     }
+    for (const auto& p : plan.removals) {
+      lines.push_back(text("rm  " + p.string() + " (duplicate)") | dim);
+    }
     for (const auto& c : plan.commands) {
       lines.push_back(text("$ " + (c.display.empty() ? display_argv(c.argv) : c.display)) | dim);
     }
@@ -551,6 +554,9 @@ void App::start_publish() {
     append_log("  " + trf("publish.icon_plan", op.appid, op.src.filename().string(),
                           op.dst.string()) +
                "\n");
+  }
+  for (const auto& p : plan.removals) {
+    append_log("  rm  " + p.string() + " (duplicate)\n");
   }
   for (const auto& c : plan.commands) {
     append_log("$ " + (c.display.empty() ? display_argv(c.argv) : c.display) + "\n");

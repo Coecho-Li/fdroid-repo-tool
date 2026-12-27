@@ -397,6 +397,7 @@ APK 对象和 issue 对象在各端点间共用：
   "commands": [{"display": "fdroid update", "argv": ["fdroid", "update"], "destructive": false}],
   "copies": [{"src": "...", "dst": "...", "appid": "org.example.app", "version_code": 42}],
   "create_metadata": [],
+  "removals": [],
   "icons": [{"appid": "org.example.app", "src": "...", "dst": "..."}],
   "signs_unsigned": false,
   "unsigned_count": 0,
@@ -410,6 +411,7 @@ APK 对象和 issue 对象在各端点间共用：
 - `replace` 为 true：计划替换已发布版本；发布确认时必须在 `typed` 中输入
   `confirm_text`（仓库名）。
 - `warnings` 为去重后的警告消息。
+- `removals` 为发布前需要移除的仓库内重复 APK 路径（与所选 APK 字节完全相同的旧文件）；它们会在失败时从备份恢复。若仓库中已有同哈希 APK（例如旧的 `<appid>_<versionCode>_<signer>.apk`），`copies` 中不会再次复制该 APK。
 - `full_repo_update` 恒为 `true`：`fdroid update` 重建整个仓库索引；`diff` 展示本次
   加入仓库的变更，发布后 `verify` 核对整个仓库。
 

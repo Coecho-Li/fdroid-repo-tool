@@ -47,6 +47,10 @@ struct PublishPlan {
   bool ok = true;
   std::string error;
   std::vector<CopyOp> copies;
+  // Byte-identical duplicate APK files already present in repo/ (for example
+  // leftover <pkg>_<vc>_<signer>.apk files).  They are removed with a backup
+  // entry so fdroid update does not fail with "is a duplicate of".
+  std::vector<fs::path> removals;
   std::vector<Command> commands;
   // apps whose metadata file should be created before fdroid update
   std::vector<std::string> create_metadata;

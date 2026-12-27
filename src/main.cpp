@@ -304,6 +304,9 @@ int cmd_release(ConfigLoad& cl, const Options& o, Repo& repo) {
                              op.dst.string())
               << "\n";
   }
+  for (const auto& p : plan.removals) {
+    std::cout << "  rm  " << p.string() << " (duplicate)\n";
+  }
   for (const auto& c : plan.commands) {
     std::cout << "  $   " << (c.display.empty() ? display_argv(c.argv) : c.display) << "\n";
   }

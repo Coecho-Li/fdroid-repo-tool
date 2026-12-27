@@ -70,6 +70,30 @@ Issue issue(Severity sev, std::string code, std::string msg, std::string detail 
   return i;
 }
 
+bool is_apk_version_file(const std::string& filename, const std::string& package,
+                         long long version_code) {
+  const std::string prefix = package + "_" + std::to_string(version_code);
+  if (filename == prefix + ".apk") return true;
+  return filename.size() > prefix.size() + 5 &&
+         filename.compare(0, prefix.size(), prefix) == 0 &&
+         filename.compare(prefix.size(), 1, "_") == 0 &&
+         filename.compare(filename.size() - 4, 4, ".apk") == 0;
+}
+
+std::vector<fs::path> repo_version_apks(const fs::path& repo_dir, const std::string& package,
+                                        long long version_code) {
+  std::vector<fs::path> out;
+  std::error_code ec;
+  for (auto& e : fs::directory_iterator(repo_dir, fs::directory_options::skip_permission_denied,
+                                         ec)) {
+    if (!e.is_regular_file(ec)) continue;
+    const std::string name = e.path().filename().string();
+    if (is_apk_version_file(name, package, version_code)) out.push_back(e.path());
+  }
+  std::sort(out.begin(), out.end());
+  return out;
+}
+
 std::string sanitize_name(std::string s) {
   for (char& c : s) {
     if (!(std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' || c == '.')) {
@@ -530,6 +554,7 @@ PublishPlan build_plan(const PlanInput& in) {
 
   std::map<std::string, std::string> names;
   std::vector<std::string> unsigned_args;
+  std::set<fs::path> removal_set;
   for (const auto& a : *in.apks) {
     if (!a.ok()) {
       plan.ok = false;
@@ -545,25 +570,64 @@ PublishPlan build_plan(const PlanInput& in) {
       return plan;
     }
     names.emplace(name, a.sha256);
-    CopyOp op;
-    op.src = a.path;
-    op.appid = a.package;
-    op.version_code = a.version_code;
     bool needs_sign = a.unsigned_apk();
-    if (needs_sign) {
-      if (pol.unsigned_apk != "sign") {
-        plan.ok = false;
-        plan.error = trf("publish.unsigned_blocked", a.path.filename().string());
-        return plan;
+    bool skip_copy = false;
+    if (!needs_sign && !a.sha256.empty()) {
+      const fs::path canonical = repo_dir / name;
+      std::vector<fs::path> identical;
+      for (const auto& existing : repo_version_apks(repo_dir, a.package, a.version_code)) {
+        if (sha256_file(existing) == a.sha256) identical.push_back(existing);
       }
-      op.dst = repo_unsigned_path(repo) / name;
-      plan.signs_unsigned = true;
-      ++plan.unsigned_count;
-      unsigned_args.push_back(a.package + ":" + std::to_string(a.version_code));
-    } else {
-      op.dst = repo_dir / name;
+      if (!identical.empty()) {
+        // A byte-identical APK is already in repo/ (possibly under an old
+        // fdroid long/signer name).  Do not copy a second copy; keep one file
+        // (preferring the canonical name) and remove the redundant ones.
+        // If the canonical path exists with a different hash, the normal copy
+        // below will overwrite it, so every identical side copy is redundant.
+        bool canonical_identical = false;
+        for (const auto& candidate : identical) {
+          if (candidate.filename() == canonical.filename()) canonical_identical = true;
+        }
+        std::error_code cec;
+        const bool canonical_exists =
+            fs::is_regular_file(canonical, cec);
+        if (canonical_exists && !canonical_identical) {
+          for (const auto& candidate : identical) removal_set.insert(candidate);
+        } else {
+          fs::path keep = identical.front();
+          for (const auto& candidate : identical) {
+            if (candidate.filename() == canonical.filename()) {
+              keep = candidate;
+              break;
+            }
+          }
+          for (const auto& candidate : identical) {
+            if (candidate != keep) removal_set.insert(candidate);
+          }
+          skip_copy = true;
+        }
+      }
     }
-    plan.copies.push_back(std::move(op));
+    if (!skip_copy) {
+      CopyOp op;
+      op.src = a.path;
+      op.appid = a.package;
+      op.version_code = a.version_code;
+      if (needs_sign) {
+        if (pol.unsigned_apk != "sign") {
+          plan.ok = false;
+          plan.error = trf("publish.unsigned_blocked", a.path.filename().string());
+          return plan;
+        }
+        op.dst = repo_unsigned_path(repo) / name;
+        plan.signs_unsigned = true;
+        ++plan.unsigned_count;
+        unsigned_args.push_back(a.package + ":" + std::to_string(a.version_code));
+      } else {
+        op.dst = repo_dir / name;
+      }
+      plan.copies.push_back(std::move(op));
+    }
 
     if (in.state != nullptr && in.state->ok && in.state->exists) {
       auto app = in.state->apps.find(a.package);
@@ -577,6 +641,7 @@ PublishPlan build_plan(const PlanInput& in) {
     }
   }
 
+  plan.removals.assign(removal_set.begin(), removal_set.end());
   if (plan.signs_unsigned) {
     Command c;
     c.argv = {"fdroid", "publish", "-e"};
@@ -698,6 +763,27 @@ ExecResult execute_plan(const PublishPlan& plan, const std::vector<ApkInfo>& apk
     return out;
   };
   auto fail_and_rollback = [&](std::string message) { return rollback_now(std::move(message)); };
+
+  // Remove redundant byte-identical repo APKs before copying/fdroid update;
+  // fdroid update rejects duplicate hashes.  They are restored on rollback.
+  std::size_t removed_index = 0;
+  for (const auto& duplicate : plan.removals) {
+    std::error_code rec;
+    if (!fs::exists(duplicate, rec)) continue;
+    fs::path saved = backup.dir / "removed" / std::to_string(removed_index++) /
+                     duplicate.filename();
+    fs::create_directories(saved.parent_path(), rec);
+    if (!rec) fs::copy_file(duplicate, saved, fs::copy_options::overwrite_existing, rec);
+    if (rec) {
+      return fail_and_rollback(trf("publish.backup_failed", saved.string()));
+    }
+    backup.overwritten.emplace_back(saved, duplicate);
+    fs::remove(duplicate, rec);
+    if (rec) {
+      return fail_and_rollback(trf("publish.backup_failed", duplicate.string()));
+    }
+    if (sink) sink(trf("publish.duplicate_removed", duplicate.filename().string()) + "\n");
+  }
 
   // Create missing metadata skeletons before touching repo/.  Every generated
   // file is recorded so a failed publish removes it again.

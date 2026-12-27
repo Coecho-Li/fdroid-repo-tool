@@ -427,6 +427,9 @@ Json preview_json(const Preview& pv) {
   }
   o["copies"] = std::move(copies);
   o["create_metadata"] = string_array(pv.plan.create_metadata);
+  Json removals = Json::make_array();
+  for (const auto& p : pv.plan.removals) removals.push_back(Json::make_string(p.string()));
+  o["removals"] = std::move(removals);
   Json icons = Json::make_array();
   for (const auto& op : pv.plan.icons) {
     Json ij = Json::make_object();

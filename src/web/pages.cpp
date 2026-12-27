@@ -16,49 +16,72 @@ using std::string;
 using std::vector;
 
 const char* kStyle = R"CSS(
-:root{color-scheme:light dark;--bg:#f7f7f8;--fg:#18181b;--mut:#5f6368;--line:#d7d7db;
---card:#fff;--accent:#2563eb;--bad:#b91c1c;--warn:#a16207;--ok:#15803d;--code:#f1f1f4}
-@media (prefers-color-scheme:dark){:root{--bg:#101014;--fg:#e8e8ec;--mut:#a1a1aa;
---line:#2c2c33;--card:#17171c;--accent:#7aa2ff;--bad:#f87171;--warn:#fbbf24;
---ok:#4ade80;--code:#1d1d23}}
+:root{color-scheme:light dark;--bg:#f4f6fb;--fg:#111827;--mut:#64748b;--line:#e2e8f0;
+--card:#fff;--accent:#2563eb;--accent2:#1d4ed8;--bad:#dc2626;--warn:#d97706;--ok:#059669;
+--code:#0f172a;--code-fg:#e2e8f0;--shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.07);
+--radius:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1020;--fg:#e5e7eb;--mut:#94a3b8;
+--line:#1e293b;--card:#111827;--accent:#60a5fa;--accent2:#3b82f6;--bad:#f87171;
+--warn:#fbbf24;--ok:#34d399;--code:#020617;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28)}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,
-"Segoe UI",Roboto,"Noto Sans CJK SC",sans-serif}
-header{border-bottom:1px solid var(--line);padding:.8rem 1.2rem;display:flex;gap:1rem;
-align-items:baseline;flex-wrap:wrap}
-header .brand{font-weight:700}
-header a{color:inherit;text-decoration:none}
-header nav{display:flex;flex-wrap:wrap;gap:.25rem .9rem;align-items:baseline}
-header nav a{color:var(--accent)}
-header .lang{margin-left:auto;white-space:nowrap}
-header .lang a{margin-left:.5rem}
-main{max-width:1100px;margin:0 auto;padding:1.2rem}
-h1{font-size:1.35rem;margin:.2rem 0 1rem}
-h2{font-size:1.1rem;margin:1.6rem 0 .6rem}
-a{color:var(--accent)}
-table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);
-border-radius:8px;overflow:hidden}
-th,td{padding:.5rem .65rem;border-bottom:1px solid var(--line);text-align:left;
-vertical-align:top}
-th{font-size:.85rem;color:var(--mut);font-weight:600}
-tr:last-child td{border-bottom:none}
-code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(circle at 0 0,color-mix(in srgb,var(--accent) 9%,transparent),transparent 30rem),var(--bg);
+color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans CJK SC",sans-serif;
+-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+header{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);
+background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px)}
+header .header-inner{max-width:1100px;margin:0 auto;padding:.7rem 1rem;display:flex;
+align-items:center;gap:.55rem 1rem;flex-wrap:wrap}
+header .brand{font-weight:800;font-size:1.05rem;letter-spacing:-.02em}
+header .brand a{color:var(--fg)}
+header nav{order:3;flex:1 1 100%;display:flex;gap:.2rem;overflow-x:auto;padding:.1rem 0;
+scrollbar-width:none}
+header nav::-webkit-scrollbar{display:none}
+header nav a{white-space:nowrap;padding:.32rem .65rem;border-radius:999px;font-size:.9rem;
+color:var(--mut);font-weight:500}
+header nav a:hover{background:var(--card);color:var(--fg);text-decoration:none}
+header .lang{margin-left:auto;display:flex;gap:.35rem;font-size:.82rem}
+header .lang a{padding:.18rem .5rem;border:1px solid var(--line);border-radius:999px;
+color:var(--mut);background:var(--card)}
+header .lang a:hover{color:var(--accent);border-color:var(--accent);text-decoration:none}
+main{max-width:1100px;margin:0 auto;padding:1.25rem 1rem 2.5rem}
+h1{font-size:1.45rem;line-height:1.25;margin:.2rem 0 1rem;letter-spacing:-.02em}
+h2{font-size:1.05rem;margin:1.6rem 0 .6rem;letter-spacing:-.01em}
+p{margin:.4rem 0}
 .muted{color:var(--mut)}
-.badge{display:inline-block;padding:.05rem .45rem;border-radius:999px;font-size:.78rem;
-border:1px solid var(--line);white-space:nowrap}
-.badge.ok{color:var(--ok);border-color:var(--ok)}
-.badge.warn{color:var(--warn);border-color:var(--warn)}
-.badge.bad{color:var(--bad);border-color:var(--bad)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1rem}
-.notice{border-left:4px solid var(--ok);background:var(--card);padding:.6rem .8rem;
-margin-bottom:1rem}
-.error{border-left:4px solid var(--bad);background:var(--card);padding:.6rem .8rem;
-margin-bottom:1rem}
+.mono,code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+code{background:var(--line);padding:.05rem .3rem;border-radius:5px;word-break:break-word}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);
+border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+th,td{padding:.62rem .7rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);
+background:color-mix(in srgb,var(--mut) 6%,var(--card));font-weight:700}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+.badge{display:inline-flex;align-items:center;padding:.12rem .5rem;border-radius:999px;
+font-size:.76rem;font-weight:600;border:1px solid var(--line);white-space:nowrap;background:var(--card)}
+.badge.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line));
+background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 45%,var(--line));
+background:color-mix(in srgb,var(--warn) 10%,var(--card))}
+.badge.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line));
+background:color-mix(in srgb,var(--bad) 10%,var(--card))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+padding:1rem 1.1rem;box-shadow:var(--shadow)}
+.notice{border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));border-left:4px solid var(--ok);
+background:var(--card);padding:.7rem .9rem;border-radius:10px;margin-bottom:1rem}
+.error{border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));border-left:4px solid var(--bad);
+background:var(--card);padding:.7rem .9rem;border-radius:10px;margin-bottom:1rem;color:var(--bad)}
 form.grid{display:grid;grid-template-columns:180px 1fr;gap:.55rem .9rem;align-items:start}
 form.grid label{padding-top:.45rem;color:var(--mut)}
-input[type=text],input[type=file],textarea,select{width:100%;padding:.45rem .55rem;
-border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit}
-input[type=checkbox]{width:auto;vertical-align:middle}
+input[type=text],input[type=file],textarea,select{width:100%;padding:.52rem .65rem;
+border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--fg);font:inherit;
+outline:none;transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent);
+box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+input[type=checkbox]{width:auto;vertical-align:middle;accent-color:var(--accent)}
 textarea{min-height:7rem;resize:vertical}
 .actions{margin-top:1rem;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
 .toolbar{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin:.5rem 0}
@@ -67,27 +90,52 @@ label.check input{width:auto}
 .inline-form{display:inline}
 .link-button{background:none;border:none;padding:0;color:var(--accent);cursor:pointer;
 font:inherit;text-decoration:underline}
-button{font:inherit;padding:.45rem .9rem;border-radius:6px;border:1px solid var(--accent);
-background:var(--accent);color:#fff;cursor:pointer}
-button.secondary{background:transparent;color:var(--accent)}
+button{font:inherit;font-weight:600;padding:.5rem .95rem;border-radius:9px;border:none;
+background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;cursor:pointer;
+box-shadow:0 2px 6px color-mix(in srgb,var(--accent) 25%,transparent);transition:filter .15s,transform .15s}
+button:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+button.secondary{background:var(--card);color:var(--fg);border:1px solid var(--line);box-shadow:none}
+button.secondary:hover{color:var(--accent);border-color:var(--accent)}
 button:disabled{opacity:.45;cursor:not-allowed}
-.kv code{word-break:break-all}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:.3rem .8rem;margin:.3rem 0}
+.kv dt{color:var(--mut)}
+.kv dd{margin:0;word-break:break-word}
 .muted.small{font-size:.85rem}
 ul.files{list-style:none;padding:0;margin:.4rem 0}
-ul.files li{padding:.2rem 0}
-ul.issues{list-style:none;padding:0;margin:0}
-ul.issues li{padding:.3rem 0;border-bottom:1px solid var(--line)}
+ul.files li{padding:.25rem 0}
+ul.issues{list-style:none;padding:0;margin:0;background:var(--card);border:1px solid var(--line);
+border-radius:var(--radius);padding:.2rem .85rem}
+ul.issues li{padding:.4rem 0;border-bottom:1px solid var(--line)}
 ul.issues li:last-child{border-bottom:none}
 ul.issues .detail{color:var(--mut);font-size:.9rem;margin-left:1.1rem}
 ul.issues .hint{color:var(--accent);font-size:.9rem;margin-left:1.1rem}
-pre.log{background:var(--code);padding:.8rem;border-radius:8px;overflow:auto;
-max-height:65vh;white-space:pre-wrap;word-break:break-word}
-pre.diff{background:var(--code);padding:.8rem;border-radius:8px;overflow:auto;
-max-height:50vh;font-size:.85rem}
-.kv{display:grid;grid-template-columns:max-content 1fr;gap:.2rem .8rem;margin:.4rem 0}
-.kv dt{color:var(--mut)}
-.kv dd{margin:0}
-.css-note{display:none}
+pre.log{background:var(--code);color:var(--code-fg);padding:1rem;border-radius:12px;overflow:auto;
+max-height:62vh;white-space:pre-wrap;word-break:break-word;border:1px solid #1e293b;
+font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+pre.diff{background:var(--code);color:var(--code-fg);padding:.9rem;border-radius:12px;overflow:auto;
+max-height:50vh;font-size:.82rem;line-height:1.5;border:1px solid #1e293b}
+.job-status{display:flex;align-items:center;gap:.55rem}
+.spinner{width:14px;height:14px;border:2px solid color-mix(in srgb,var(--accent) 30%,transparent);
+border-top-color:var(--accent);border-radius:50%;display:inline-block;flex:none;
+animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress{height:6px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:.65rem}
+.progress span{display:block;height:100%;width:35%;border-radius:999px;
+background:linear-gradient(90deg,var(--accent),#22d3ee);animation:slide 1.2s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@media (max-width:720px){
+  header .header-inner{padding:.6rem .75rem}
+  header .brand{font-size:.98rem}
+  main{padding:1rem .75rem 2rem}
+  h1{font-size:1.25rem}
+  form.grid{grid-template-columns:1fr}
+  form.grid label{padding-top:0}
+  .card{padding:.85rem}
+  th,td{padding:.5rem .45rem;font-size:.86rem}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  pre.log{max-height:55vh;padding:.8rem}
+}
 )CSS";
 
 string sev_class(Severity s) {
@@ -136,8 +184,13 @@ string shell(const string& title, const string& body) {
      << "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
      << "<title>" << html_escape(title) << " · " << html_escape(tr("app.title")) << "</title>"
      << "<style>" << kStyle << "</style></head><body>";
-  os << "<header><span class=\"brand\"><a href=\"/\">" << html_escape(tr("app.title"))
-     << "</a></span><nav>"
+  os << "<header><div class=\"header-inner\"><span class=\"brand\"><a href=\"/\">"
+     << html_escape(tr("app.title")) << "</a></span><span class=\"lang\">"
+     << "<a href=\"/language/zh-CN\" onclick=\"this.href='/language/zh-CN?next='+"
+     << "encodeURIComponent(location.pathname+location.search)\">中文</a>"
+     << "<a href=\"/language/en-US\" onclick=\"this.href='/language/en-US?next='+"
+     << "encodeURIComponent(location.pathname+location.search)\">EN</a>"
+     << "</span><nav>"
      << "<a href=\"/\">" << html_escape(tr("web.nav_home")) << "</a>"
      << "<a href=\"/sources\">" << html_escape(tr("web.nav_sources")) << "</a>"
      << "<a href=\"/upload\">" << html_escape(tr("web.nav_upload")) << "</a>"
@@ -148,12 +201,7 @@ string shell(const string& title, const string& body) {
      << "<a href=\"/new\">" << html_escape(tr("web.nav_new")) << "</a>"
      << "<a href=\"/jobs\">" << html_escape(tr("web.nav_jobs")) << "</a>"
      << "<a href=\"/settings\">" << html_escape(tr("web.nav_settings")) << "</a>"
-     << "</nav><span class=\"lang\">"
-     << "<a href=\"/language/zh-CN\" onclick=\"this.href='/language/zh-CN?next='+"
-     << "encodeURIComponent(location.pathname+location.search)\">中文</a>"
-     << "<a href=\"/language/en-US\" onclick=\"this.href='/language/en-US?next='+"
-     << "encodeURIComponent(location.pathname+location.search)\">EN</a>"
-     << "</span></header>";
+     << "</nav></div></header>";
   os << "<main>" << body << "</main></body></html>";
   return os.str();
 }
@@ -467,14 +515,12 @@ string page_preview(const PreviewView& view) {
 
 string page_job(const JobView& view) {
   std::ostringstream body;
-  std::ostringstream head;
-  if (view.running) {
-    head << "<meta http-equiv=\"refresh\" content=\"2\">";
-  }
   body << "<h1>" << html_escape(tr("web.job_title")) << " <span class=\"mono\">"
        << html_escape(view.id) << "</span></h1>";
   if (view.running) {
-    body << "<div class=\"notice\">" << html_escape(tr("web.job_running")) << "</div>";
+    body << "<div class=\"notice job-status\" id=\"job-status\" data-running=\"1\">"
+         << "<span class=\"spinner\"></span><span>" << html_escape(tr("web.job_running"))
+         << "</span></div><div class=\"progress\"><span></span></div>";
   } else if (view.ok) {
     body << "<div class=\"notice\">" << html_escape(tr("web.job_done")) << "</div>";
   } else {
@@ -504,13 +550,22 @@ string page_job(const JobView& view) {
     body << issues_html(view.verify, true);
   }
   body << "<h2>" << html_escape(tr("ui.log")) << "</h2>";
-  body << "<pre class=\"log\">" << html_escape(view.log) << "</pre>";
-  string page = shell(tr("web.job_title"), body.str());
-  if (!view.running) return page;
-  string marker = "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">";
-  auto pos = page.find(marker);
-  if (pos != string::npos) page.insert(pos + marker.size(), head.str());
-  return page;
+  body << "<pre class=\"log\" id=\"job-log\">" << html_escape(view.log) << "</pre>";
+  if (view.running) {
+    body << "<script>(()=>{const id=\"" << html_escape(view.id)
+         << "\";const logEl=document.getElementById('job-log');"
+         << "logEl.scrollTop=logEl.scrollHeight;"
+         << "async function poll(){try{const url='/api/v1/jobs/'+encodeURIComponent(id)"
+         << "+'?lang='+encodeURIComponent(document.documentElement.lang);"
+         << "const res=await fetch(url,{headers:{'Accept':'application/json'},cache:'no-store'});"
+         << "if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();"
+         << "if(typeof data.log==='string'&&logEl.textContent!==data.log){"
+         << "const stick=logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<48;"
+         << "logEl.textContent=data.log;if(stick)logEl.scrollTop=logEl.scrollHeight;}"
+         << "if(data.state!=='running'){location.reload();return;}}catch(e){}"
+         << "setTimeout(poll,1000);}setTimeout(poll,700);})();</script>";
+  }
+  return shell(tr("web.job_title"), body.str());
 }
 
 namespace {
@@ -715,8 +770,17 @@ string page_upload(const UploadDetailView& view) {
        << "</dd><dt>" << html_escape(tr("web.size")) << "</dt><dd class=\"mono\">"
        << human_size(view.bytes) << "</dd></dl></div>";
   if (view.status == "scanning" || view.status == "uploaded") {
-    body << "<p class=\"muted\">" << html_escape(tr("web.upload_scanning"))
-         << "</p><script>setTimeout(()=>location.reload(),2000);</script>";
+    body << "<div class=\"notice job-status\"><span class=\"spinner\"></span><span>"
+         << html_escape(tr("web.upload_scanning")) << "</span></div>"
+         << "<div class=\"progress\"><span></span></div>";
+    body << "<script>(()=>{const id=\"" << html_escape(view.id)
+         << "\";async function poll(){try{const url='/api/v1/uploads/'+encodeURIComponent(id)"
+         << "+'?lang='+encodeURIComponent(document.documentElement.lang);"
+         << "const res=await fetch(url,{headers:{'Accept':'application/json'},cache:'no-store'});"
+         << "if(res.ok){const data=await res.json();"
+         << "if(data.status&&data.status!=='scanning'&&data.status!=='uploaded'){"
+         << "location.reload();return;}}}catch(e){}setTimeout(poll,1000);}"
+         << "setTimeout(poll,700);})();</script>";
   }
   if (!view.files.empty()) {
     body << "<h2>" << html_escape(tr("web.files")) << "</h2><ul class=\"files\">";

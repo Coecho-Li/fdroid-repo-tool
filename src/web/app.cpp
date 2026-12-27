@@ -312,6 +312,9 @@ PreviewView make_preview_view(const Repo& repo, const Preview& pv) {
     view.plan.push_back(
         trf("publish.icon_plan", op.appid, op.src.filename().string(), op.dst.string()));
   }
+  for (const auto& p : pv.plan.removals) {
+    view.plan.push_back("rm  " + p.string() + " (duplicate)");
+  }
   for (const auto& c : pv.plan.commands) {
     view.plan.push_back("$   " + (c.display.empty() ? display_argv(c.argv) : c.display));
   }
