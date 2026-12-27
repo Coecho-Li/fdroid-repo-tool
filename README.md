@@ -1,10 +1,10 @@
 # fdroid-repo-tool
 
-版本：**0.2.0**
+版本：**0.2.1**
 
 F-Droid 仓库的**发布前置闸门**：扫描 APK 产物目录 → 校验 APK 与 `metadata/` → 预检 fdroidserver 工作目录 → 预览 `index-v2.json` 变更 → 确认 → 按需生成 metadata 骨架/图标 → 执行 `fdroid update` → 发布后回读索引核对。
 
-TUI 基于 FTXUI，配置用 TOML（默认 `~/.config/fdroid-repo-tool/config.toml`），界面支持 **zh-CN / en-US**，同时提供可脚本化的 `scan` / `check` / `release` / `verify` 命令。另有本地 Web UI（`fdroid-repo-tool web`）、版本化的 `/api/v1` JSON API、以及独立命令行客户端 `fdroid-repo-client`（独立 deb 包，支持交互选择器、后台任务日志、桌面通知与 shell 补全）。文档见 [`docs/api-v1.md`](docs/api-v1.md) 和 [`docs/client.md`](docs/client.md)。
+TUI 基于 FTXUI，配置用 TOML（默认 `~/.config/fdroid-repo-tool/config.toml`），界面支持 **zh-CN / en-US**，同时提供可脚本化的 `scan` / `check` / `release` / `verify` 命令。另有本地 Web UI（`fdroid-repo-tool web`）、版本化的 `/api/v1` JSON API、以及独立命令行客户端 `fdroid-repo-client`（独立 deb 包，支持交互选择器、后台任务日志、桌面通知与 shell 补全）。文档见 [`docs/api-v1.zh-CN.md`](docs/api-v1.zh-CN.md)（[English](docs/api-v1.md)）和 [`docs/client.md`](docs/client.md)（[English](docs/client.en.md)）。
 
 ---
 
@@ -191,12 +191,25 @@ fdroid-repo-tool web --listen 127.0.0.1:9000
 - 编辑已有应用时会保留 YAML 中的其他字段（`Binaries`、`AllowedAPKSigningKeys`、`Builds` 等）。
 - Web UI 与 CLI/TUI 共用 `build_release_inputs()` / `publish_selected()`，规则、锁、备份与回滚行为一致。
 - 服务默认只绑定 `127.0.0.1`，**没有登录或鉴权**；不要直接暴露到公网。需要远程访问时请放在带认证的反向代理后面。
+- 输出语言默认跟随 `LANG`/`LC_ALL`/`LANGUAGE`；可用 `--lang zh-CN` 或 `[ui] language = "zh-CN"` 强制中文（`systemd` 环境没有 locale 时会默认英文）。
+
+#### systemd / socket activation
+
+仓库提供示例 `contrib/systemd/`（安装后在 `/usr/share/doc/fdroid-repo-tool/examples/systemd/`）：
+
+```bash
+sudo cp /usr/share/doc/fdroid-repo-tool/examples/systemd/fdroid-repo-tool.{socket,service} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now fdroid-repo-tool.socket
+```
+
+`fdroid-repo-tool.socket` 创建 `/run/fdroid-repo-tool/web.sock`（`fdroid:fdroid`，0660），客户端配置 `server = "unix:/run/fdroid-repo-tool/web.sock"` 并把用户加入 `fdroid` 组即可。程序支持 `LISTEN_FDS` 接管继承的监听 socket，以及 `NOTIFY_SOCKET` 的 `READY=1`/`STOPPING=1`，可按需启动并配合 `Type=notify`。示例 unit 中的运行用户、配置路径和 `ReadWritePaths` 需按实际仓库位置调整；如果不用 `.socket` 激活，也可以直接在 service 中传 `--listen unix:/run/fdroid-repo-tool/web.sock` 由程序自行创建/删除 socket。
 
 ### HTTP API 与独立客户端
 
-`fdroid-repo-tool web` 同时提供 `/api/v1` JSON API（详见 [`docs/api-v1.md`](docs/api-v1.md)）：服务信息、仓库、应用、metadata 读写、multipart APK 上传与后台扫描、预览与确认门、异步发布任务及日志、rescan。异步操作返回 `202` + `job_id`，错误统一为 `{"error":{"code","message","details?"}}`。
+`fdroid-repo-tool web` 同时提供 `/api/v1` JSON API（详见 [`docs/api-v1.zh-CN.md`](docs/api-v1.zh-CN.md) / [English](docs/api-v1.md)）：服务信息、仓库、应用、metadata 读写、multipart APK 上传与后台扫描、预览与确认门、异步发布任务及日志、rescan。异步操作返回 `202` + `job_id`，错误统一为 `{"error":{"code","message","details?"}}`。
 
-独立客户端 `fdroid-repo-client` 由独立 deb 包提供，不依赖 FTXUI/curl/服务端 Python 运行时，通过 TCP 或 Unix socket 连接服务端（详见 [`docs/client.md`](docs/client.md)）：
+独立客户端 `fdroid-repo-client` 由独立 deb 包提供，不依赖 FTXUI/curl/服务端 Python 运行时，通过 TCP 或 Unix socket 连接服务端（详见 [`docs/client.md`](docs/client.md) / [English](docs/client.en.md)）：
 
 ```bash
 # 指向 --web 服务端（默认 http://127.0.0.1:8080）
@@ -264,7 +277,7 @@ ctest --test-dir build -R '^integration$' --output-on-failure
 
 `integration_api` 启动临时 `fdroid-repo-tool web`（TCP 与 Unix socket），通过原始 HTTP 和 `fdroid-repo-client` 覆盖 `/api/v1` 约定、错误码、metadata 编辑/上传、APK 上传解析、预览确认门（ack、typed、阻塞）、发布与客户端退出码/JSON 输出；它需要 `fdroid`、`apksigner`、PyYAML、androguard 和一个真实 APK，可用 `keytool`/`apksigner` 生成第二个签名密钥时还会验证同版本替换的确认门。
 
-`client_unit` 覆盖客户端 JSON 构造/序列化、错误信封解析、地址解析和配置文件加载。`completion_smoke` 检查 bash/zsh/fish 补全脚本基本可用。没有 `fdroid`、必要 Python 模块或未提供 APK 时集成测试都自动跳过；也可单独运行：
+`client_unit` 覆盖客户端 JSON 构造/序列化、错误信封解析、地址解析和配置文件加载。`completion_smoke` 检查 bash/zsh/fish 补全脚本基本可用。`socket_activation` 检查 `--lang` 在 `--help` 前生效，以及 `LISTEN_FDS` 继承 Unix socket 启动、`/api/v1/health` 响应和不删除 systemd socket 文件的行为。没有 `fdroid`、必要 Python 模块或未提供 APK 时集成测试都自动跳过；也可单独运行：
 
 ```bash
 FRT_TEST_APK=/apks/app.apk bash tests/integration-unsigned.sh ./build/fdroid-repo-tool

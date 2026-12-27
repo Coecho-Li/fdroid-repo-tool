@@ -1,5 +1,7 @@
 # fdroid-repo-tool HTTP API v1
 
+中文版：[`api-v1.zh-CN.md`](api-v1.zh-CN.md)
+
 `/api/v1/*` is a versioned JSON API served by the same optional `--web`
 process as the browser UI. It shares the configured repository, artifact
 snapshot, upload store, preview cache, asynchronous job manager and publish
@@ -22,6 +24,55 @@ is designed to run behind the same deployment boundary as the rest of
 - or another trusted local transport.
 
 Do not expose the listening address directly to untrusted networks.
+
+### systemd and socket activation
+
+The server supports systemd socket activation: when `LISTEN_PID` names the
+process and `LISTEN_FDS=1`, it adopts the inherited listening stream socket on
+fd 3 instead of binding a new address, and it never unlinks a systemd-owned
+socket path. It also speaks the minimal `NOTIFY_SOCKET` protocol, sending
+`READY=1` after startup and `STOPPING=1` before exit, so `Type=notify` works.
+
+Example units are shipped in `contrib/systemd/` (installed to
+`/usr/share/doc/fdroid-repo-tool/examples/systemd/`):
+
+```ini
+# fdroid-repo-tool.socket
+[Socket]
+ListenStream=/run/fdroid-repo-tool/web.sock
+SocketUser=fdroid
+SocketGroup=fdroid
+SocketMode=0660
+DirectoryMode=0755
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target
+```
+
+```ini
+# fdroid-repo-tool.service
+[Unit]
+Requires=fdroid-repo-tool.socket
+After=network.target fdroid-repo-tool.socket
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=fdroid
+Group=fdroid
+ExecStart=/usr/bin/fdroid-repo-tool web --config /etc/fdroid-repo-tool/config.toml
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Configure the client with `server = "unix:/run/fdroid-repo-tool/web.sock"`;
+client users must be in the `fdroid` group (or use the same user as the
+service). Without socket activation you can instead pass
+`--listen unix:/run/fdroid-repo-tool/web.sock` to the service, in which case
+the program creates and cleans up the socket itself.
 
 ## Configuration
 
@@ -96,7 +147,7 @@ is omitted when empty. Status codes:
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {

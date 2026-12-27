@@ -16,6 +16,7 @@
 #include <cctype>
 #include <cerrno>
 #include <chrono>
+#include <cstddef>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -32,6 +33,44 @@ constexpr std::size_t kMaxFieldBytes = 1024 * 1024;
 volatile sig_atomic_t g_signal_stop = 0;
 
 void on_signal(int) { g_signal_stop = 1; }
+
+void sd_notify(const char* text) {
+  const char* sock = std::getenv("NOTIFY_SOCKET");
+  if (sock == nullptr || *sock == '\0' || text == nullptr) return;
+  std::string path(sock);
+  if (path[0] == '@') {
+    // Abstract namespace socket: keep the leading NUL byte.
+    path[0] = '\0';
+  }
+  if (path.size() >= sizeof(sockaddr_un::sun_path)) return;
+  sockaddr_un addr{};
+  addr.sun_family = AF_UNIX;
+  std::memcpy(addr.sun_path, path.data(), path.size());
+  socklen_t len = static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + path.size());
+  if (path[0] != '\0') ++len;  // include the terminating NUL for filesystem sockets
+  int fd = ::socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
+  if (fd < 0) return;
+  (void)::sendto(fd, text, std::strlen(text),
+#ifdef MSG_NOSIGNAL
+                 MSG_NOSIGNAL,
+#else
+                 0,
+#endif
+                 reinterpret_cast<sockaddr*>(&addr), len);
+  ::close(fd);
+}
+
+std::string format_tcp_url(const std::string& raw_host, const std::string& port) {
+  std::string host = raw_host;
+  if (host == "0.0.0.0") {
+    host = "127.0.0.1";
+  } else if (host == "::") {
+    host = "[::]";
+  } else if (host.find(':') != std::string::npos && host.front() != '[') {
+    host = "[" + host + "]";
+  }
+  return "http://" + host + ":" + port + "/";
+}
 
 std::string lower(std::string s) {
   std::transform(s.begin(), s.end(), s.begin(),
@@ -625,6 +664,71 @@ Server::~Server() {
 }
 
 bool Server::start(std::string* error) {
+  // systemd socket activation: when launched by a .socket unit, LISTEN_PID
+  // names this process and fd 3 is the already-bound listening stream socket.
+  // Adopt it instead of binding our own address, and never unlink a socket
+  // path owned by systemd.
+  if (const char* listen_pid = std::getenv("LISTEN_PID"); listen_pid && *listen_pid) {
+    char* pend = nullptr;
+    errno = 0;
+    long pid = std::strtol(listen_pid, &pend, 10);
+    if (errno == 0 && pend && *pend == '\0' && pid == static_cast<long>(::getpid())) {
+      const char* listen_fds = std::getenv("LISTEN_FDS");
+      char* fend = nullptr;
+      errno = 0;
+      long nfds = listen_fds ? std::strtol(listen_fds, &fend, 10) : 0;
+      if (listen_fds && errno == 0 && fend && *fend == '\0' && nfds >= 1) {
+        if (nfds > 1) {
+          if (error) *error = "systemd socket activation: only one listening socket is supported";
+          return false;
+        }
+        const int fd = 3;  // SD_LISTEN_FDS_START
+        int type = 0;
+        socklen_t type_len = sizeof(type);
+        int accepting = 0;
+        socklen_t accepting_len = sizeof(accepting);
+        if (::getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &type_len) != 0 ||
+            type != SOCK_STREAM ||
+            ::getsockopt(fd, SOL_SOCKET, SO_ACCEPTCONN, &accepting, &accepting_len) != 0 ||
+            !accepting) {
+          if (error) *error = "systemd socket activation: inherited fd 3 is not a listening stream socket";
+          return false;
+        }
+        sockaddr_storage ss{};
+        socklen_t ss_len = sizeof(ss);
+        if (::getsockname(fd, reinterpret_cast<sockaddr*>(&ss), &ss_len) != 0) {
+          if (error) {
+            *error = std::string("systemd socket activation: getsockname failed: ") +
+                     std::strerror(errno);
+          }
+          return false;
+        }
+        if (ss.ss_family == AF_UNIX) {
+          const auto* un = reinterpret_cast<const sockaddr_un*>(&ss);
+          std::size_t path_len = 0;
+          if (un->sun_path[0] == '\0') {
+            path_len = strnlen(un->sun_path + 1, sizeof(un->sun_path) - 1);
+            url_ = "unix:@" + std::string(un->sun_path + 1, path_len);
+          } else {
+            path_len = strnlen(un->sun_path, sizeof(un->sun_path));
+            url_ = "unix:" + std::string(un->sun_path, path_len);
+          }
+        } else {
+          char hbuf[NI_MAXHOST] = {};
+          char pbuf[NI_MAXSERV] = {};
+          if (::getnameinfo(reinterpret_cast<sockaddr*>(&ss), ss_len, hbuf, sizeof(hbuf),
+                            pbuf, sizeof(pbuf), NI_NUMERICHOST | NI_NUMERICSERV) != 0) {
+            if (error) *error = "systemd socket activation: cannot describe inherited socket";
+            return false;
+          }
+          url_ = format_tcp_url(hbuf, pbuf);
+        }
+        listen_fd_ = fd;
+        return true;
+      }
+    }
+  }
+
   ListenSpec spec = parse_listen(listen_);
   if (spec.unix_socket) {
     if (spec.unix_path.empty()) {
@@ -712,8 +816,7 @@ bool Server::start(std::string* error) {
       port = pbuf;
     }
   }
-  if (host == "0.0.0.0" || host == "::") host = host == "::" ? "[::]" : "127.0.0.1";
-  url_ = "http://" + host + ":" + port + "/";
+  url_ = format_tcp_url(host, port);
   return true;
 }
 
@@ -730,6 +833,7 @@ void Server::run() {
   sigemptyset(&sa.sa_mask);
   sigaction(SIGINT, &sa, nullptr);
   sigaction(SIGTERM, &sa, nullptr);
+  sd_notify("READY=1\n");
 
   while (running_ && !g_signal_stop) {
     pollfd p{listen_fd_, POLLIN, 0};
@@ -768,6 +872,7 @@ void Server::run() {
       ::close(client);
     }
   }
+  sd_notify("STOPPING=1\n");
   running_ = false;
   if (listen_fd_ >= 0) {
     ::close(listen_fd_);

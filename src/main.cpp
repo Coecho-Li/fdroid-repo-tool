@@ -59,12 +59,19 @@ Options parse_args(int argc, char** argv) {
       return args[++i];
     };
     if (a == "--config") o.config = expand_user(take("--config"));
+    else if (a.rfind("--config=", 0) == 0) o.config = expand_user(a.substr(9));
     else if (a == "--repo") o.repo = take("--repo");
+    else if (a.rfind("--repo=", 0) == 0) o.repo = a.substr(7);
     else if (a == "--artifacts") o.artifacts = expand_user(take("--artifacts"));
+    else if (a.rfind("--artifacts=", 0) == 0) o.artifacts = expand_user(a.substr(12));
     else if (a == "--base") o.base = expand_user(take("--base"));
+    else if (a.rfind("--base=", 0) == 0) o.base = expand_user(a.substr(7));
     else if (a == "--apk") o.apks.push_back(expand_user(take("--apk")));
+    else if (a.rfind("--apk=", 0) == 0) o.apks.push_back(expand_user(a.substr(6)));
     else if (a == "--lang") o.lang = take("--lang");
+    else if (a.rfind("--lang=", 0) == 0) o.lang = a.substr(7);
     else if (a == "--listen") o.listen = take("--listen");
+    else if (a.rfind("--listen=", 0) == 0) o.listen = a.substr(9);
     else if (a == "--all") o.all = true;
     else if (a == "--yes" || a == "-y") o.yes = true;
     else if (a == "--dry-run" || a == "-n") o.dry_run = true;
@@ -442,7 +449,25 @@ int cmd_init(const Options& o, ConfigLoad& cl) {
 
 int main(int argc, char** argv) {
   using namespace frt;
+  // Resolve --lang before parsing so parse errors and --help are localized.
+  for (int i = 1; i < argc; ++i) {
+    std::string a = argv[i];
+    if (a == "--lang" && i + 1 < argc) {
+      set_language_setting(argv[i + 1]);
+      break;
+    }
+    if (a.rfind("--lang=", 0) == 0) {
+      set_language_setting(a.substr(7));
+      break;
+    }
+  }
   Options o = parse_args(argc, argv);
+  ConfigLoad cl;
+  if (!o.version) cl = load_config(o.config);
+  std::string lang = o.lang;
+  if (lang.empty() && cl.ok) lang = cl.cfg.ui.language;
+  set_language_setting(lang.empty() ? "auto" : lang);
+
   if (o.help) {
     std::cout << tr("cli.usage") << "\n";
     return 0;
@@ -451,11 +476,6 @@ int main(int argc, char** argv) {
     std::cout << "fdroid-repo-tool " << FRT_VERSION << "\n";
     return 0;
   }
-
-  ConfigLoad cl = load_config(o.config);
-  std::string lang = o.lang;
-  if (lang.empty() && cl.ok) lang = cl.cfg.ui.language;
-  set_language_setting(lang.empty() ? "auto" : lang);
 
   if (o.command == "init") return cmd_init(o, cl);
   if (o.command == "list") return cmd_list(cl);

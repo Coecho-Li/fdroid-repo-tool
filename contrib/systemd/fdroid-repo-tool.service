@@ -1,0 +1,25 @@
+[Unit]
+Description=fdroid-repo-tool web/API
+Requires=fdroid-repo-tool.socket
+After=network.target fdroid-repo-tool.socket
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=fdroid
+Group=fdroid
+Environment=LANG=zh_CN.UTF-8
+Environment=XDG_CACHE_HOME=/var/cache
+CacheDirectory=fdroid-repo-tool
+ExecStart=/usr/bin/fdroid-repo-tool web --config /etc/fdroid-repo-tool/config.toml
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+# Adjust to the actual repository and cache locations:
+ReadWritePaths=/srv/fdroid-repo /var/cache/fdroid-repo-tool
+
+[Install]
+WantedBy=multi-user.target

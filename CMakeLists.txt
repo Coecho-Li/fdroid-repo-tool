@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(fdroid-repo-tool VERSION 0.2.0 LANGUAGES CXX)
+project(fdroid-repo-tool VERSION 0.2.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -119,17 +119,23 @@ add_test(NAME integration_unsigned COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/test
 add_test(NAME integration_prep COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration-prep.sh $<TARGET_FILE:fdroid-repo-tool>)
 add_test(NAME integration_api COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/integration-api.sh $<TARGET_FILE:fdroid-repo-tool> $<TARGET_FILE:fdroid-repo-client>)
 add_test(NAME completion_smoke COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/completion_smoke.sh)
+add_test(NAME socket_activation COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/socket_activation.sh $<TARGET_FILE:fdroid-repo-tool>)
 
 # --- install / packaging ----------------------------------------------------
 include(GNUInstallDirs)
 install(TARGETS fdroid-repo-tool RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES README.md LICENSE docs/api-v1.md docs/client.md
+install(FILES README.md LICENSE docs/api-v1.md docs/api-v1.zh-CN.md
+              docs/client.md docs/client.en.md
         DESTINATION ${CMAKE_INSTALL_DOCDIR})
 install(FILES examples/config.toml
         DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)
+install(FILES contrib/systemd/fdroid-repo-tool.service
+              contrib/systemd/fdroid-repo-tool.socket
+        DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples/systemd)
 
 install(TARGETS fdroid-repo-client RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-install(FILES README.md LICENSE docs/client.md docs/api-v1.md
+install(FILES README.md LICENSE docs/client.md docs/client.en.md
+              docs/api-v1.md docs/api-v1.zh-CN.md
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/fdroid-repo-client)
 install(FILES examples/client.toml
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/fdroid-repo-client/examples)

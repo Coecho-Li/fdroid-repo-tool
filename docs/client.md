@@ -1,5 +1,7 @@
 # fdroid-repo-client
 
+English version: [`client.en.md`](client.en.md)
+
 `fdroid-repo-client` 是 `fdroid-repo-tool --web` 的独立 Linux 命令行客户端，
 直接调用 [`/api/v1`](api-v1.md)。它不依赖 FTXUI、浏览器、`curl` 或服务端的
 Python 运行时，通过普通 TCP（`http://`，可选反向代理路径前缀）或 Unix socket
