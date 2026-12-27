@@ -70,25 +70,16 @@ Issue issue(Severity sev, std::string code, std::string msg, std::string detail 
   return i;
 }
 
-bool is_apk_version_file(const std::string& filename, const std::string& package,
-                         long long version_code) {
-  const std::string prefix = package + "_" + std::to_string(version_code);
-  if (filename == prefix + ".apk") return true;
-  return filename.size() > prefix.size() + 5 &&
-         filename.compare(0, prefix.size(), prefix) == 0 &&
-         filename.compare(prefix.size(), 1, "_") == 0 &&
-         filename.compare(filename.size() - 4, 4, ".apk") == 0;
-}
-
-std::vector<fs::path> repo_version_apks(const fs::path& repo_dir, const std::string& package,
-                                        long long version_code) {
+std::vector<fs::path> repo_apk_files(const fs::path& repo_dir) {
   std::vector<fs::path> out;
   std::error_code ec;
   for (auto& e : fs::directory_iterator(repo_dir, fs::directory_options::skip_permission_denied,
                                          ec)) {
     if (!e.is_regular_file(ec)) continue;
     const std::string name = e.path().filename().string();
-    if (is_apk_version_file(name, package, version_code)) out.push_back(e.path());
+    if (name.size() > 4 && name.compare(name.size() - 4, 4, ".apk") == 0) {
+      out.push_back(e.path());
+    }
   }
   std::sort(out.begin(), out.end());
   return out;
@@ -575,7 +566,13 @@ PublishPlan build_plan(const PlanInput& in) {
     if (!needs_sign && !a.sha256.empty()) {
       const fs::path canonical = repo_dir / name;
       std::vector<fs::path> identical;
-      for (const auto& existing : repo_version_apks(repo_dir, a.package, a.version_code)) {
+      // fdroid update scans every top-level .apk in repo/ and --rename-apks
+      // may rename any incoming filename to <pkg>_<vc>.apk (or its _<sig>
+      // long form).  Compare sizes first, then hashes, so an old file with
+      // an arbitrary name cannot collide with the canonical copy.
+      for (const auto& existing : repo_apk_files(repo_dir)) {
+        std::error_code sec;
+        if (a.size != 0 && fs::file_size(existing, sec) != a.size) continue;
         if (sha256_file(existing) == a.sha256) identical.push_back(existing);
       }
       if (!identical.empty()) {
@@ -589,8 +586,7 @@ PublishPlan build_plan(const PlanInput& in) {
           if (candidate.filename() == canonical.filename()) canonical_identical = true;
         }
         std::error_code cec;
-        const bool canonical_exists =
-            fs::is_regular_file(canonical, cec);
+        const bool canonical_exists = fs::is_regular_file(canonical, cec);
         if (canonical_exists && !canonical_identical) {
           for (const auto& candidate : identical) removal_set.insert(candidate);
         } else {

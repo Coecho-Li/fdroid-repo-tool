@@ -481,6 +481,13 @@ void test_duplicate_repo_apk_plan() {
   const fs::path canonical = repo_dir / "org.example.app_7.apk";
   const fs::path long_name = repo_dir / "org.example.app_7_66587ee.apk";
 
+  // An identical old arbitrary-name file already exists: do not create a
+  // second copy (fdroid update would report a duplicate hash).
+  write_file(repo_dir / "newebplayer-old.apk", "apk-bytes");
+  PublishPlan p_arbitrary = build_plan(pi);
+  assert(p_arbitrary.ok && p_arbitrary.copies.empty() && p_arbitrary.removals.empty());
+  fs::remove(repo_dir / "newebplayer-old.apk");
+
   // An identical old long-name file already exists: do not create a second
   // copy (fdroid update would report a duplicate hash).
   write_file(long_name, "apk-bytes");

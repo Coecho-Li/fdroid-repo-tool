@@ -1,3 +1,12 @@
+fdroid-repo-tool (0.2.7) trixie; urgency=medium
+
+  * Detect byte-identical repository APKs under any filename (not only
+    package_version names) by comparing size and SHA-256, so an old
+    arbitrary-name APK renamed by fdroid --rename-apks cannot collide with
+    the newly copied canonical APK.
+
+ -- Jianyin Li <lixiaotumail@163.com>  Sun, 27 Dec 2026 16:40:00 +0800
+
 fdroid-repo-tool (0.2.6) trixie; urgency=medium
 
   * Publish a single repository-import tarball built once in debian:trixie
