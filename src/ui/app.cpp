@@ -210,11 +210,11 @@ struct App {
   void start_publish();
 };
 
-std::string severity_tag(Severity s, Lang lang) {
+std::string severity_tag(Severity s) {
   switch (s) {
-    case Severity::Block: return lang == Lang::Zh ? "错误" : "ERROR";
-    case Severity::Warn: return lang == Lang::Zh ? "警告" : "WARN";
-    default: return lang == Lang::Zh ? "正常" : "OK";
+    case Severity::Block: return tr("web.sev_block");
+    case Severity::Warn: return tr("web.sev_warn");
+    default: return tr("web.sev_ok");
   }
 }
 
@@ -266,7 +266,7 @@ Element issues_panel(const std::vector<Issue>& issues, int& cursor, int& offset,
     const Issue& is = issues[i];
     const int n = line_count(is);
     if (used + n > height) break;
-    std::string tag = "[" + severity_tag(is.sev, current_language()) + "]";
+    std::string tag = "[" + severity_tag(is.sev) + "]";
     Element line = hbox({text(tag) | color(severity_color(is.sev)), text(" "), text(is.msg)});
     if (!is.detail.empty() && is.detail != is.msg) {
       line = vbox({line, text("      " + is.detail) | dim});
@@ -582,7 +582,7 @@ void App::start_publish() {
         [&]() { return verify_publish(repo_copy, apks_copy, conf_copy, previous); });
     for (const auto& i : er.verify) {
       if (i.sev == Severity::Ok) continue;
-      self->append_log("[" + severity_tag(i.sev, current_language()) + "] " + i.msg + "\n");
+      self->append_log("[" + severity_tag(i.sev) + "] " + i.msg + "\n");
     }
     bool ok = er.all_ok;
     std::string message;
@@ -656,7 +656,16 @@ bool handle_event(App& a, const Event& e) {
              e.character()[0] <= '6') {
     a.tab = e.character()[0] - '1';
   } else if (e == Event::Character('l')) {
-    set_language_setting(current_language() == Lang::Zh ? "en-US" : "zh-CN");
+    std::vector<std::string> langs;
+    for (const std::string& code : supported_languages()) {
+      if (code != "auto") langs.push_back(code);
+    }
+    if (!langs.empty()) {
+      auto it = std::find(langs.begin(), langs.end(), language_code());
+      std::size_t next = it == langs.end() ? 0 : static_cast<std::size_t>(it - langs.begin() + 1);
+      if (next >= langs.size()) next = 0;
+      set_language_setting(langs[next]);
+    }
   } else if (e == Event::Character('r')) {
     if (a.tab == TabSources) a.reload();
   } else if (e == Event::Character(' ')) {

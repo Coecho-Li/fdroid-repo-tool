@@ -4,6 +4,6 @@
 
 [client]
 server = "http://127.0.0.1:8080"
-language = "auto"         # auto / zh-CN / en-US
+language = "auto"         # auto / en-US / zh-CN / any installed po/<locale>.po tag
 notify = true             # desktop notification via notify-send (optional)
 show_unchanged = false    # show unchanged entries in preview change trees

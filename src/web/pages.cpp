@@ -179,18 +179,24 @@ string issues_html(const vector<Issue>& issues, bool include_ok) {
 
 string shell(const string& title, const string& body) {
   std::ostringstream os;
-  os << "<!doctype html><html lang=\"" << (current_language() == Lang::Zh ? "zh-CN" : "en")
+  std::string html_lang = language_code();
+  if (html_lang == "en-US") html_lang = "en";
+  os << "<!doctype html><html lang=\"" << html_escape(html_lang)
      << "\"><head><meta charset=\"utf-8\">"
      << "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
      << "<title>" << html_escape(title) << " · " << html_escape(tr("app.title")) << "</title>"
      << "<style>" << kStyle << "</style></head><body>";
   os << "<header><div class=\"header-inner\"><span class=\"brand\"><a href=\"/\">"
-     << html_escape(tr("app.title")) << "</a></span><span class=\"lang\">"
-     << "<a href=\"/language/zh-CN\" onclick=\"this.href='/language/zh-CN?next='+"
-     << "encodeURIComponent(location.pathname+location.search)\">中文</a>"
-     << "<a href=\"/language/en-US\" onclick=\"this.href='/language/en-US?next='+"
-     << "encodeURIComponent(location.pathname+location.search)\">EN</a>"
-     << "</span><nav>"
+     << html_escape(tr("app.title")) << "</a></span><span class=\"lang\">";
+  for (const std::string& code : supported_languages()) {
+    if (code == "auto") continue;
+    const std::string label = language_label(code);
+    os << "<a href=\"/language/" << html_escape(code)
+       << "\" onclick=\"this.href='/language/" << html_escape(code)
+       << "?next='+encodeURIComponent(location.pathname+location.search)\">"
+       << html_escape(label) << "</a>";
+  }
+  os << "</span><nav>"
      << "<a href=\"/\">" << html_escape(tr("web.nav_home")) << "</a>"
      << "<a href=\"/sources\">" << html_escape(tr("web.nav_sources")) << "</a>"
      << "<a href=\"/upload\">" << html_escape(tr("web.nav_upload")) << "</a>"
@@ -936,7 +942,7 @@ string page_settings(const SettingsView& view) {
   body << text_field("web.settings_unchanged_fold", "unchanged_fold",
                      std::to_string(view.cfg.ui.unchanged_fold));
   body << select_field("web.settings_language", "language", view.cfg.ui.language,
-                       {"auto", "zh-CN", "en-US"});
+                       supported_languages());
   body << checked_box("web.settings_show_unchanged", "show_unchanged",
                       view.cfg.ui.show_unchanged);
   body << "</div>";

@@ -90,7 +90,7 @@ max_upload_files = 64        # 单次上传的文件数量上限
 
 - 响应体为 UTF-8 JSON，`Content-Type: application/json; charset=utf-8`。
 - **请求级语言**：服务端作为 daemon 运行时语言由请求者决定，不读取或依赖进程
-  locale。解析顺序：`?lang=zh-CN|en-US`（客户端默认发送）→ 浏览器 cookie
+  locale。解析顺序：`?lang=<code>`（例如 `zh-CN`、`en-US` 或任一已安装的 `po/*.po` 语言；客户端默认发送）→ 浏览器 cookie
   `frt_lang` → `Accept-Language` 头 → 服务端 `[ui] language` 回退（`auto` 回退
   英文）。API 的 issue 消息与 `suggestion` 字段按本次请求语言本地化，不同请求之间
   互不影响。
@@ -145,7 +145,7 @@ max_upload_files = 64        # 单次上传的文件数量上限
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.9",
+  "version": "0.3.0",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {

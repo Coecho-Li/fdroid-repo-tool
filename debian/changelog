@@ -1,3 +1,15 @@
+fdroid-repo-tool (0.3.0) trixie; urgency=medium
+
+  * Migrate interface strings to gettext PO catalogs: the source keeps stable
+    message keys and English source text, while translations are loaded from
+    po/<locale>.po at runtime.
+  * Discover Weblate-managed PO languages dynamically in CLI, TUI, Web UI,
+    API negotiation, and fdroid-repo-client; add docs/translating.md.
+  * Add scripts/i18n_extract.py and po/{fdroid-repo-tool.pot,zh_CN.po};
+    validate catalogs in CI.
+
+ -- Coecho-Li <lixiaotumail@163.com>  Tue, 29 Dec 2026 23:30:00 +0800
+
 fdroid-repo-tool (0.2.9) trixie; urgency=medium
 
   * Support both androguard 4.x (androguard.core.axml) and 3.x

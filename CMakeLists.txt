@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(fdroid-repo-tool VERSION 0.2.9 LANGUAGES CXX)
+project(fdroid-repo-tool VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,6 +10,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 include(FetchContent)
+include(GNUInstallDirs)
 
 # --- FTXUI: prefer the system package (Debian trixie ships libftxui-dev) ----
 find_package(ftxui CONFIG QUIET)
@@ -51,6 +52,9 @@ add_library(frt_core STATIC
 )
 target_include_directories(frt_core PUBLIC src)
 target_link_libraries(frt_core PUBLIC tomlplusplus::tomlplusplus)
+target_compile_definitions(frt_core PRIVATE
+  FRT_PO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/po"
+  FRT_INSTALL_PO_DIR="${CMAKE_INSTALL_FULL_DATADIR}/fdroid-repo-tool/po")
 
 find_package(Threads REQUIRED)
 add_library(frt_web STATIC
@@ -77,6 +81,9 @@ target_include_directories(frt_client_core PUBLIC src
 # The client uses toml++ in header-only mode so the binary stays independent
 # of libtomlplusplus (keep only the C++ runtime in its shared dependencies).
 target_compile_definitions(frt_client_core PUBLIC TOML_HEADER_ONLY=1)
+target_compile_definitions(frt_client_core PRIVATE
+  FRT_PO_DIR="${CMAKE_CURRENT_SOURCE_DIR}/po"
+  FRT_INSTALL_PO_DIR="${CMAKE_INSTALL_FULL_DATADIR}/fdroid-repo-tool/po")
 
 add_executable(fdroid-repo-client
   src/client/main.cpp
@@ -122,11 +129,12 @@ add_test(NAME completion_smoke COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/co
 add_test(NAME socket_activation COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/socket_activation.sh $<TARGET_FILE:fdroid-repo-tool>)
 
 # --- install / packaging ----------------------------------------------------
-include(GNUInstallDirs)
 install(TARGETS fdroid-repo-tool RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES README.md LICENSE docs/api-v1.md docs/api-v1.zh-CN.md
-              docs/client.md docs/client.en.md
+              docs/client.md docs/client.en.md docs/translating.md
         DESTINATION ${CMAKE_INSTALL_DOCDIR})
+install(DIRECTORY po/ DESTINATION ${CMAKE_INSTALL_DATADIR}/fdroid-repo-tool/po
+        FILES_MATCHING PATTERN "*.po")
 install(FILES examples/config.toml
         DESTINATION ${CMAKE_INSTALL_DOCDIR}/examples)
 install(FILES contrib/systemd/fdroid-repo-tool.service
@@ -135,8 +143,10 @@ install(FILES contrib/systemd/fdroid-repo-tool.service
 
 install(TARGETS fdroid-repo-client RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES README.md LICENSE docs/client.md docs/client.en.md
-              docs/api-v1.md docs/api-v1.zh-CN.md
+              docs/api-v1.md docs/api-v1.zh-CN.md docs/translating.md
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/fdroid-repo-client)
+install(DIRECTORY po/ DESTINATION ${CMAKE_INSTALL_DATADIR}/fdroid-repo-tool/po
+        FILES_MATCHING PATTERN "*.po")
 install(FILES examples/client.toml
         DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/fdroid-repo-client/examples)
 install(FILES completions/bash/fdroid-repo-client
