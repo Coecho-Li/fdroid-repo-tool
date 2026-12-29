@@ -106,8 +106,8 @@ the selected APKs.
 - Response bodies are UTF-8 JSON with
   `Content-Type: application/json; charset=utf-8`.
 - **Per-request language**: a daemon server does not depend on its process
-  locale; the requester decides. Resolution order: `?lang=zh-CN|en-US` (sent
-  by the client), browser cookie `frt_lang`, `Accept-Language` header, then
+  locale; the requester decides. Resolution order: `?lang=<code>` (for example `zh-CN`, `en-US`, or any installed
+  `po/*.po` language; sent by the client), browser cookie `frt_lang`, `Accept-Language` header, then
   the server `[ui] language` fallback (`auto` falls back to English). Issue
   messages and `suggestion` fields are localized per request and never leak
   language state between requests.
@@ -166,7 +166,7 @@ is omitted when empty. Status codes:
 ```json
 {
   "name": "fdroid-repo-tool",
-  "version": "0.2.9",
+  "version": "0.3.0",
   "api_version": 1,
   "features": ["publish", "upload", "metadata", "preview"],
   "limits": {

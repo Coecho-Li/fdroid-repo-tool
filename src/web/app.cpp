@@ -172,13 +172,8 @@ std::string apk_key(const ApkInfo& a) {
   return a.package + ":" + std::to_string(a.version_code);
 }
 
-std::string normalize_language_tag(std::string tag) {
-  tag = trim(tag);
-  std::transform(tag.begin(), tag.end(), tag.begin(),
-                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-  if (tag == "zh" || tag.rfind("zh-", 0) == 0 || tag.rfind("zh_", 0) == 0) return "zh-CN";
-  if (tag == "en" || tag.rfind("en-", 0) == 0 || tag.rfind("en_", 0) == 0) return "en-US";
-  return {};
+std::string normalize_language_tag(const std::string& tag) {
+  return frt::normalize_language_tag(trim(tag));
 }
 
 std::string cookie_value(const std::string& header, const std::string& key) {
@@ -1386,7 +1381,7 @@ Response Controller::settings_save(const Request& req) {
 
   pick("detail", {"summary", "normal", "full"}, &cfg.ui.detail);
   parse_int("unchanged_fold", 0, &cfg.ui.unchanged_fold);
-  pick("language", {"auto", "zh-CN", "en-US"}, &cfg.ui.language);
+  pick("language", supported_languages(), &cfg.ui.language);
   cfg.ui.show_unchanged = req.param("show_unchanged") == "1";
 
   cfg.web.listen = trim(req.param("web_listen"));
@@ -1500,7 +1495,8 @@ Response Controller::settings_action(const std::string& action, const Request& r
 }
 
 Response Controller::language_switch(const std::string& code, const Request& req) {
-  if (code != "zh-CN" && code != "en-US") {
+  const std::string normalized = normalize_language_tag(code);
+  if (normalized.empty()) {
     return Response::html(page_message(tr("web.bad_request"), tr("web.settings_bad_language")),
                           400);
   }
@@ -1513,7 +1509,7 @@ Response Controller::language_switch(const std::string& code, const Request& req
   Response r = Response::redirect(next);
   r.headers.emplace_back(
       "Set-Cookie",
-      "frt_lang=" + code + "; Path=/; Max-Age=31536000; SameSite=Lax");
+      "frt_lang=" + normalized + "; Path=/; Max-Age=31536000; SameSite=Lax");
   return r;
 }
 

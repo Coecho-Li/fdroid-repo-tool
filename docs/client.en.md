@@ -10,7 +10,7 @@ the client stores no credentials itself.
 **Responsibility boundary**: the client only calls `/api/v1` (upload, preview,
 confirm, publish, inspect jobs) and renders what the server returns. The
 client renders its own output in its `--lang` / config `language` and appends
-`lang=zh-CN|en-US` to API requests so server-side issue messages and
+`lang=<code>` (for example `zh-CN`, `en-US`, or any installed PO language) to API requests so server-side issue messages and
 suggestions use the same language; the daemon server does not depend on its
 own locale.
 Repository paths, check policy, `fdroid update` switches (`[update]`, e.g.
@@ -58,7 +58,7 @@ Example contents:
 ```toml
 [client]
 server = "http://127.0.0.1:8080"
-language = "auto"         # output language: auto / zh-CN / en-US
+language = "auto"         # output language: auto / en-US / zh-CN / any installed PO tag
 notify = true             # enable desktop notifications
 show_unchanged = false    # show unchanged entries in the preview tree
 ```
@@ -66,7 +66,7 @@ show_unchanged = false    # show unchanged entries in the preview tree
 `server` and `language` may also be placed at the top level (without a
 `[client]` section). Output language follows `LANGUAGE`/`LC_ALL`/`LANG` (a
 Chinese locale switches to Chinese), and can be overridden with
-`--lang zh-CN|en-US|auto` or the config file's `language`. Help, prompts,
+`--lang <code>|auto` or the config file's `language` (available languages are discovered from the installed `po/*.po` catalogs). Help, prompts,
 errors, and tables stay consistent.
 
 ## Shell completion
@@ -90,7 +90,7 @@ metadata upload.
 ```text
 -s, --server <url>     server address (http:// or unix:)
 -c, --config <path>    client config file
-    --lang <code>      output language: zh-CN|en-US|auto
+    --lang <code>      output language: auto or an installed PO language (e.g. zh-CN, en-US)
     --json             emit one JSON document on stdout (errors as JSON on stderr)
     --no-notify        disable desktop notifications
 -q, --quiet            suppress upload/job progress and streamed logs

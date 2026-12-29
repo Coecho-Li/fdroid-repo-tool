@@ -1,0 +1,4022 @@
+# fdroid-repo-tool translation template.
+# Copyright (C) 2026 fdroid-repo-tool contributors
+# This file is distributed under the same license as the project.
+#
+# Generated from the source string table by scripts/i18n_extract.py.
+# msgctxt is the stable message key used by the code; msgid is the
+# English source text shown to translators. Add translations to the
+# po/<lang>.po files (Weblate manages those), not to this template.
+msgid ""
+msgstr ""
+"Project-Id-Version: fdroid-repo-tool 0.3.0\n"
+"Report-Msgid-Bugs-To: https://github.com/Coecho-Li/fdroid-repo-tool/issues\n"
+"POT-Creation-Date: 2026-12-29 00:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+"X-Generator: scripts/i18n_extract.py\n"
+
+#: src/i18n.cpp
+msgctxt "app.title"
+msgid "F-Droid Repository Tool"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.cancel"
+msgid "Cancel"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.confirm"
+msgid "Confirm"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.no"
+msgid "No"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.yes"
+msgid "Yes"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.unknown"
+msgid "unknown"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.line"
+msgid "line {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.none"
+msgid "none"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.all"
+msgid "all"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.total"
+msgid "total"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.items"
+msgid "{} item(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.error"
+msgid "error"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.warning"
+msgid "warning"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.ok"
+msgid "OK"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.loading"
+msgid "Loading…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.ready"
+msgid "Ready"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.running"
+msgid "Running…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.failed"
+msgid "Failed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.done"
+msgid "Done"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.exit"
+msgid "Quit"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.back"
+msgid "Back"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.continue"
+msgid "Press any key to continue"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "common.seconds"
+msgid "{}s"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "field.base"
+msgid "repo base directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "field.name"
+msgid "repo name"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "field.config"
+msgid "config.yml"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "field.metadata"
+msgid "metadata directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "field.repo_dir"
+msgid "repo directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "field.artifacts"
+msgid "APK directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "err.cannot_write"
+msgid "cannot write {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "err.mkdir"
+msgid "cannot create {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "err.not_writable"
+msgid "{} is not writable"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "err.lock_open"
+msgid "cannot open lock {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "err.lock_busy"
+msgid "another fdroid-repo-tool or fdroid process holds {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "err.usage"
+msgid "invalid arguments; run --help"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "err.no_config"
+msgid "no config found; run init first"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "err.bad_selection"
+msgid "nothing selected"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "stage.nothing"
+msgid "no APK selected"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "stage.duplicate"
+msgid "{} would overwrite {} from {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "stage.missing"
+msgid "APK not found: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "stage.mkdir_failed"
+msgid "cannot create staging directory {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "stage.copy_failed"
+msgid "cannot copy {} to {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "stage.size_mismatch"
+msgid "copy of {} has the wrong size"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.status.new"
+msgid "new"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.status.upgrade"
+msgid "update"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.status.downgrade"
+msgid "downgrade"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.status.same"
+msgid "same"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.title"
+msgid "Sources"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.explicit"
+msgid "explicit APK list"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.dir"
+msgid "APK source: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.empty"
+msgid "No APK found in {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.scan_hint"
+msgid "r rescan   space select   a all   n none"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.repo"
+msgid "Repository: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.selected"
+msgid "{} selected / {} apps"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.version"
+msgid "versionCode {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.abis"
+msgid "ABIs: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.signer"
+msgid "signer {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.no_signer"
+msgid "unsigned"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.meta_missing"
+msgid "no metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "sources.meta_ok"
+msgid "metadata ok"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.unreadable"
+msgid "{}: cannot read APK: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.id"
+msgid "{}: missing package name or versionCode"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.appid"
+msgid "{}: invalid package name ({})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.id_ok"
+msgid "{} versionCode {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.file_name"
+msgid "{} should be named {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.incoming_duplicate"
+msgid "{} {}: {} and {} have different content"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.incoming_same"
+msgid "{} {} appears more than once with identical content"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.will_sign"
+msgid "{} is unsigned; fdroid publish will sign it"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.unsigned"
+msgid "{} is unsigned"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.signature"
+msgid "{} has an invalid signature"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.signature_ok"
+msgid "{} signed by {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.multi_signers"
+msgid "{} has {} signers"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.v2_missing"
+msgid "{} targets SDK {} but is not v2 signed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.debuggable"
+msgid "{} is {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.version_name"
+msgid "{} has no versionName"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.target_sdk"
+msgid "{} targets SDK {} (< 23)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.no_target_sdk"
+msgid "{} does not declare targetSdkVersion"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.sdk_order"
+msgid "{} has minSdk {} above targetSdk {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.downgrade"
+msgid "{}: versionCode {} is below published {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.duplicate"
+msgid "{} {}: same versionCode with different content ({} vs {})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.signer_allowed"
+msgid "{}: new signer {} is allowed by metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.signer_mismatch"
+msgid "{}: signer {} differs from published {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.apk.multi_version"
+msgid "{} ships {} versions at once"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.create"
+msgid "{}: metadata will be created"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.missing"
+msgid "{}: metadata is missing"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.invalid"
+msgid "{}: cannot parse metadata: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.fields"
+msgid "{}: missing {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.fields_ok"
+msgid "{}: metadata fields are complete"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.build_disabled"
+msgid "{} {}: Builds entry is disabled"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.build_missing_sign"
+msgid "{} {}: unsigned APK needs a matching Builds entry"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.build_missing"
+msgid "{} {}: no matching Builds entry"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.meta.build_version_name"
+msgid "{} {}: metadata versionName {} differs from APK {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.repo.new"
+msgid "{} {}: new app"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.repo.newer"
+msgid "{} {}: newer than published {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "check.repo.same"
+msgid "{} {}: already published, unchanged"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.title"
+msgid "Index preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.summary"
+msgid "{} added, {} modified, {} unchanged"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.fold"
+msgid "… {} unchanged item(s) folded"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.index"
+msgid "index: {}  {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.meta_ok"
+msgid "existing metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.meta_create"
+msgid "will be created"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.meta_missing"
+msgid "missing (publish blocked)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.pkg_stats"
+msgid "{}/{} files"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.empty"
+msgid "Nothing to publish"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "diff.unchanged_hidden"
+msgid "unchanged entries hidden (u toggles)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.title"
+msgid "Preflight"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.no_base"
+msgid "repository base directory is not configured"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.base_missing"
+msgid "repository directory not found: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.base_ok"
+msgid "repository directory: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.tool_missing"
+msgid "required command not found: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.tool_ok"
+msgid "found {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.pyyaml"
+msgid "PyYAML is required to read metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.pil_missing"
+msgid "Pillow (python3-pil) is missing; launcher icons cannot be extracted automatically"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.pil_ok"
+msgid "Pillow {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.cairosvg_missing"
+msgid "CairoSVG (python3-cairosvg) is missing; adaptive/vector launcher icons cannot be rendered"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.cairosvg_ok"
+msgid "CairoSVG {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.config_error"
+msgid "cannot read {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.config_ok"
+msgid "fdroid config: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.config_path"
+msgid "custom config path {} differs from {} (fdroid update reads config.yml in the repository directory)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.repo_url_missing"
+msgid "repo_url is not set; clients cannot install"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.repo_url_default"
+msgid "repo_url is still the sample value: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.repo_url_bad"
+msgid "repo_url must end with /repo: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.repo_url_ok"
+msgid "repo_url: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.config_field"
+msgid "config.yml has no {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.keyalias_missing"
+msgid "config.yml has neither repo_keyalias nor repo_pubkey"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.pubkey_mode"
+msgid "repo_pubkey mode: the index is updated without a local signing key"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.keystorepass_missing"
+msgid "keystorepass/FDROID_KEY_STORE_PASS is not set"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.keystore_missing"
+msgid "signing keystore not found: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.create_key_hint"
+msgid "run `fdroid update --create-key` in {} to create the signing key"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.keystore_ok"
+msgid "keystore: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.keystore_perm"
+msgid "keystore {} is readable by group/others"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.smartcard"
+msgid "keystore=NONE: a smartcard must be connected"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.dir_ok"
+msgid "writable: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.cache"
+msgid "cannot write the backup directory: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.cache_ok"
+msgid "backup directory: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.keystore_unreadable"
+msgid "signing keystore is not readable: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.space"
+msgid "only {} free, need about {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.space_ok"
+msgid "free space: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.not_dir"
+msgid "{} exists but is not a directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.dir_missing"
+msgid "{} does not exist yet"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.index_not_file"
+msgid "{} exists but is not a file"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "preflight.index_unreadable"
+msgid "index is not readable: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.nothing"
+msgid "nothing to publish"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.unreadable"
+msgid "{}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.duplicate_target"
+msgid "two APKs would be published as {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.unsigned_blocked"
+msgid "{} is unsigned and policy unsigned_apk is not \"sign\""
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.backup_failed"
+msgid "cannot create backup directory {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.copy_mismatch"
+msgid "{} changed during copy (expected {}, got {})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.command_failed"
+msgid "command failed ({}): exit {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.plan_title"
+msgid "Publish plan"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.confirm"
+msgid "Publish {} APK(s) to {}?"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.confirm_replace"
+msgid "This replaces an already published versionCode."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.running"
+msgid "Publishing…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.rolled_back"
+msgid "Publish failed; index and APK files were rolled back."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.rollback_failed"
+msgid "rollback was incomplete: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.done"
+msgid "Publish finished."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.no_commands"
+msgid "no command to run"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.locked"
+msgid "repository is locked by another process"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.replace_flag"
+msgid "allow_replace is on: the same versionCode may be replaced"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.signs_unsigned"
+msgid "fdroid publish will sign {} APK(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.meta_plan"
+msgid "metadata {}: will create {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.icon_plan"
+msgid "icon {}: {} -> {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.meta_created"
+msgid "created metadata {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.icon_extracted"
+msgid "icon {}: extracted {} from {} ({}x{})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.icon_updated"
+msgid "icon {}: refreshed {} from {} ({}x{})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.full_repo_note"
+msgid "fdroid update rebuilds the entire repository index; the selected APKs are added before the full update."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.duplicate_removed"
+msgid "removed duplicate repository APK {} (identical content)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.icon_exists"
+msgid "icon {}: {} already exists, kept"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "publish.icon_failed"
+msgid "icon {}: cannot extract launcher icon: {} (continuing without a generated icon)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.index_invalid"
+msgid "cannot read {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.index_missing"
+msgid "index-v2.json was not generated"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.index_missing_path"
+msgid "missing {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.index_empty"
+msgid "index-v2.json is empty"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.jar_missing"
+msgid "index-v1.jar is missing (older clients need it)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.timestamp"
+msgid "index timestamp {} did not advance (was {})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.timestamp_ok"
+msgid "index timestamp: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.app_missing"
+msgid "{} is missing from the index"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.version_missing"
+msgid "{} {} is missing from the index"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.file_missing"
+msgid "{} {}: published file {} is missing"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.hash"
+msgid "{}: index hash {} does not match file {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.size"
+msgid "{}: index size {} does not match file size {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.signer_missing"
+msgid "{} {}: index has no signer"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.signer_changed"
+msgid "{}: index signer {} differs from APK signer {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.version_name"
+msgid "{}: index versionName {} differs from APK {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.ok"
+msgid "{} APK(s) verified against index-v2.json"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.address_mismatch"
+msgid "index address {} differs from repo_url {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_missing"
+msgid "entry.json is missing; index-v2 clients need it"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_invalid"
+msgid "cannot parse entry.json: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_index_missing"
+msgid "entry.json does not reference an index"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_index_file_missing"
+msgid "entry.json references a missing index: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_index_hash"
+msgid "entry.json index sha256 {} does not match {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_index_size"
+msgid "entry.json index size {} does not match {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_jar_missing"
+msgid "entry.jar is missing; clients cannot verify index-v2"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_jar_invalid"
+msgid "cannot read entry.jar: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_jar_mismatch"
+msgid "entry.jar entry.json does not match entry.json on disk"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_jar_unsigned"
+msgid "entry.jar is not signed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.diff_missing"
+msgid "entry.json references a missing diff: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.diff_hash"
+msgid "diff {}: sha256 {} does not match {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.icon_missing"
+msgid "{}: published index has no icon"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.icon_file_missing"
+msgid "{}: icon file {} is missing"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.icon_hash"
+msgid "{}: icon {} sha256 {} does not match {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.entry_ok"
+msgid "entry.json and entry.jar verified"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.repo_apps"
+msgid "{} app(s) published"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.repo_unpublished"
+msgid "not published yet"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "verify.title"
+msgid "Verify"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.need_repo"
+msgid "at least one [[repo]] section is required"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.need_field"
+msgid "missing {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.repo_duplicate"
+msgid "duplicate repo name: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.title"
+msgid "Configuration"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.path"
+msgid "config file: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.none"
+msgid "no config found"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.repos"
+msgid "{} repository section(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.saved"
+msgid "configuration written to {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.init_created"
+msgid "created configuration {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.exists"
+msgid "configuration already exists: {} (use --yes to overwrite)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.init_layout"
+msgid "created {} and {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.init_key_hint"
+msgid "next: run `fdroid update --create-key` in the repository to create the signing key"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "config.invalid"
+msgid "invalid configuration"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.usage"
+msgid "Usage:\n  fdroid-repo-tool [ui] [--config FILE] [--repo NAME]\n  fdroid-repo-tool web [--config FILE] [--repo NAME] [--listen HOST:PORT]\n  fdroid-repo-tool scan [--config FILE] [--repo NAME] [--json]\n  fdroid-repo-tool check [--config FILE] [--repo NAME] [--apk FILE ...]\n  fdroid-repo-tool release [--config FILE] [--repo NAME] [--apk FILE ...]\n  fdroid-repo-tool verify [--config FILE] [--repo NAME]\n  fdroid-repo-tool list [--config FILE]\n  fdroid-repo-tool init [--config FILE] [--repo NAME --base DIR]\n  fdroid-repo-tool --version\n\nOptions:\n  --config FILE   config TOML (default: ./fdroid-repo.toml, then XDG config)\n  --repo NAME     repository section to use\n  --base DIR      repository working directory (init)\n  --artifacts DIR override the APK directory\n  --apk FILE      add one APK; may be repeated\n  --all           publish every discovered app\n  --yes           do not ask for confirmation\n  --dry-run       validate and show the plan without publishing\n  --json          machine readable output where supported\n  --lang LANG     auto, en-US, zh-CN or any installed PO language\n  --listen ADDR   web UI address (default 127.0.0.1:8080)\n  --help          show this help"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.help_hint"
+msgid "run with --help for usage"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.unknown_command"
+msgid "unknown command: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.repo_not_found"
+msgid "repository not found in config: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.using_repo"
+msgid "repository: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.config_written"
+msgid "wrote {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.no_artifacts"
+msgid "no APK directory configured; use --artifacts"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.no_apks"
+msgid "no APK found"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.scanned"
+msgid "found {} APK(s) in {} app(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.selected"
+msgid "{} APK(s) selected"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.issues"
+msgid "{} blocking, {} warning(s), {} ok"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.blocked"
+msgid "blocked by {} issue(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.preview"
+msgid "index preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.plan"
+msgid "publish plan"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.published"
+msgid "published {} APK(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.verified"
+msgid "verification passed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.verify_failed"
+msgid "verification reported {} blocking issue(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.dry_run"
+msgid "dry run: nothing was published"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.need_confirm"
+msgid "use --yes to confirm a non-interactive publish"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.aborted"
+msgid "aborted"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.ack_warn"
+msgid "{} warning(s) require --yes in non-interactive mode"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.repo_line"
+msgid "{}  {}  ({})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "cli.no_repos"
+msgid "no repositories configured"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.actions"
+msgid "Actions"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.apk_error"
+msgid "{}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.app"
+msgid "App"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.app_not_found"
+msgid "app not found in the APK directory: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.artifacts"
+msgid "APK directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.bad_appid"
+msgid "invalid application id"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.bad_request"
+msgid "Bad request"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.blocked_hint"
+msgid "Blocking issues must be fixed before publishing."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.busy_body"
+msgid "Another publish is already running. Wait for it to finish."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.busy_title"
+msgid "Publish already running"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.categories_hint"
+msgid "Separate categories with commas, e.g. Internet, Security."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.create"
+msgid "Create metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.edit"
+msgid "Edit metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_author"
+msgid "Author"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_categories"
+msgid "Categories"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_description"
+msgid "Description"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_issue_tracker"
+msgid "Issue tracker"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_license"
+msgid "License"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_name"
+msgid "Name"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_source_code"
+msgid "Source code"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_summary"
+msgid "Summary"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.field_website"
+msgid "Website"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.file"
+msgid "File"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.incoming"
+msgid "APKs in the build directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_done"
+msgid "Publish finished."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_failed"
+msgid "Publish failed."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_running"
+msgid "Publishing… the log updates live."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_title"
+msgid "Publish job"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_unknown"
+msgid "unknown publish job"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.latest"
+msgid "Latest"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.listening"
+msgid "Listening on {} (repo: {} at {})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.meta_no"
+msgid "missing"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.meta_yes"
+msgid "present"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.metadata"
+msgid "Metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_home"
+msgid "Home"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_new"
+msgid "New app"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.new_hint"
+msgid "Saving writes metadata/<appid>.yml and opens the publish preview."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.new_title"
+msgid "New app"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.no_apks_for_app"
+msgid "no APK found for {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.no_apks_title"
+msgid "No usable APK"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.no_incoming"
+msgid "No APK found in the build directory."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.no_published"
+msgid "Nothing has been published yet."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.no_versions"
+msgid "No matching APK in the build directory."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.not_found_body"
+msgid "The page or app does not exist."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.not_found_title"
+msgid "Not found"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.pending"
+msgid "not published"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.pick_hint"
+msgid "Pick an APK to create metadata for."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview"
+msgid "Preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview_title"
+msgid "Publish preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.publish_now"
+msgid "Publish now"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.published"
+msgid "Published apps"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.published_badge"
+msgid "published"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.repo"
+msgid "Repository"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.rescan"
+msgid "Rescan APKs"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.save"
+msgid "Save"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.save_failed"
+msgid "cannot save metadata: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.save_rewrite_hint"
+msgid "Saving rewrites the YAML file; comments and key order are not preserved."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.saved"
+msgid "Metadata saved."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.sev_block"
+msgid "ERROR"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.sev_ok"
+msgid "OK"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.sev_warn"
+msgid "WARN"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.signer"
+msgid "Signer"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.size"
+msgid "Size"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.status"
+msgid "Status"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.title"
+msgid "F-Droid repository"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.version"
+msgid "Version"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.versions"
+msgid "Versions"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.versions_incoming"
+msgid "Versions in the build directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.versions_published"
+msgid "Published versions"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.apps"
+msgid "Apps"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.back_to_sources"
+msgid "Back to sources"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.back_to_upload"
+msgid "Back to upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.base"
+msgid "Repository base"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.checks_intro"
+msgid "Checks for {} scanned APK(s)."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.created"
+msgid "Created"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.err_no_selection"
+msgid "No APK selected; check at least one entry."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.files"
+msgid "Files"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.icons"
+msgid "Icons"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_id"
+msgid "Job"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_kind"
+msgid "Kind"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_state_done"
+msgid "done"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_state_failed"
+msgid "failed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.job_state_running"
+msgid "running"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.jobs_none"
+msgid "No jobs yet."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.jobs_title"
+msgid "Jobs"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.key_created"
+msgid "Signing key created."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.key_failed"
+msgid "Key or repository operation failed; see output below."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_checks"
+msgid "Checks"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_jobs"
+msgid "Jobs"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_preflight"
+msgid "Preflight"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_repo"
+msgid "Repository"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_settings"
+msgid "Settings"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_sources"
+msgid "Sources"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_upload"
+msgid "Upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.nav_verify"
+msgid "Verify"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preflight_intro"
+msgid "Preflight checks for repository {}."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview.ack"
+msgid "I acknowledge the warnings above"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview.need_ack"
+msgid "Please acknowledge the warnings before publishing."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview.need_typed"
+msgid "Please type the repository name to confirm the replacement."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview.replace_disabled"
+msgid "This would replace a published versionCode, but allow_replace is disabled."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview.typed_label"
+msgid "Repository name confirmation"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview.warnings"
+msgid "Warnings requiring acknowledgement"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview_expired"
+msgid "The preview expired or was already consumed."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.preview_selected"
+msgid "Preview selected"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.repo_initialized"
+msgid "Repository directories are ready."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.run_verify"
+msgid "Run repository verification"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.select_all"
+msgid "Select all"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.select_none"
+msgid "Select none"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_allow_disabled_algorithms"
+msgid "Allow disabled signature algorithms"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_allow_replace"
+msgid "Allow replacing the same versionCode"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_artifacts"
+msgid "APK directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_auto_icon"
+msgid "Extract missing launcher icons"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_bad_artifacts"
+msgid "APK directory must not be empty"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_bad_int"
+msgid "invalid integer"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_bad_language"
+msgid "unsupported language"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_bad_value"
+msgid "invalid value"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_clean"
+msgid "Clean update (--clean)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_conf_error"
+msgid "config.yml error"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_confirm_required"
+msgid "Please tick the confirmation checkbox first."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_create_key"
+msgid "Create signing key"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_create_key_confirm"
+msgid "Confirm running fdroid update --create-key"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_create_metadata"
+msgid "Create missing metadata skeletons"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_debuggable"
+msgid "Debuggable/testOnly APK"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_delete_unknown"
+msgid "Delete unknown APKs/OBBs (--delete-unknown, destructive)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_detail"
+msgid "Diff detail"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_downgrade"
+msgid "Version downgrade"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_duplicate"
+msgid "Duplicate versionCode"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_file_name"
+msgid "Non-canonical APK file name"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_init_repo"
+msgid "Initialize repository directories"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_invalid"
+msgid "Invalid settings"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_key_missing"
+msgid "missing"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_key_ok"
+msgid "readable"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_key_perm"
+msgid "permissions are too open"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_key_unreadable"
+msgid "not readable"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_language"
+msgid "Default language (fallback when request has no preference)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_listen"
+msgid "Web listen address (restart to apply)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_max_upload_files"
+msgid "Maximum upload files"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_max_upload_mb"
+msgid "Maximum upload size (MiB)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_metadata"
+msgid "Missing metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_metadata_build"
+msgid "Missing Builds entry"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_metadata_fields"
+msgid "Missing metadata fields"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_policy"
+msgid "Checks and policy"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_pretty"
+msgid "Pretty index output (--pretty)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_refresh_icon"
+msgid "Refresh existing metadata icon from APK"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_rename_apks"
+msgid "Rename APKs to canonical names (--rename-apks)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_archive"
+msgid "Archive directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_base"
+msgid "Repository base directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_config"
+msgid "config.yml path"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_dir"
+msgid "Repo output directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_exists"
+msgid "Repository base exists"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_index"
+msgid "Index path"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_metadata"
+msgid "Metadata directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_name"
+msgid "Repository name"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_section"
+msgid "Repository and signing key"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_repo_unsigned"
+msgid "Unsigned directory"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_resize_icons"
+msgid "Resize oversized repo icons first (--icons)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_saved"
+msgid "Settings saved."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_scan_depth"
+msgid "Scan depth (0 = unlimited)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_show_unchanged"
+msgid "Show unchanged items"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_signature"
+msgid "Invalid APK signature"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_signer_mismatch"
+msgid "Signer mismatch"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_target_sdk"
+msgid "Target SDK below 23"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_title"
+msgid "Settings"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_ui"
+msgid "UI defaults"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_unchanged_fold"
+msgid "Unchanged fold threshold"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_unsigned_apk"
+msgid "Unsigned APK"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_update"
+msgid "fdroid update options"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_use_date_from_apk"
+msgid "Use APK date for added timestamp (--use-date-from-apk)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.settings_web"
+msgid "Web server"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload"
+msgid "Upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_button"
+msgid "Upload and scan"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_failed"
+msgid "Upload failed."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_hint"
+msgid "Uploaded APKs are stored in the cache directory; preview and publish them here without copying into the build directory."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_id"
+msgid "Upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_limits"
+msgid "Up to {} MiB and {} files per upload."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_no_files"
+msgid "Select at least one file."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_none"
+msgid "No uploads yet."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_not_found"
+msgid "upload not found"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_not_ready"
+msgid "Upload is not ready or failed scanning."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_pick"
+msgid "Choose APK file(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_recent"
+msgid "Recent uploads"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_scanning"
+msgid "Scanning APKs… results appear automatically when ready."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_status_failed"
+msgid "failed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_status_published"
+msgid "published"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_status_ready"
+msgid "ready"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_status_scanning"
+msgid "scanning"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_status_uploaded"
+msgid "uploaded"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_title"
+msgid "Upload APKs"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.upload_too_many"
+msgid "Too many files in one upload."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.uploaded"
+msgid "APK(s) uploaded."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "web.verify_intro"
+msgid "Verified index {} ({} published APK(s))."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.tab_sources"
+msgid "Sources"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.tab_checks"
+msgid "Checks"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.tab_preview"
+msgid "Preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.tab_preflight"
+msgid "Preflight"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.tab_publish"
+msgid "Publish"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.tab_repo"
+msgid "Repository"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.quit"
+msgid "q quit"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.tabs"
+msgid "tab/1-6 switch"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.select"
+msgid "space select"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.reload"
+msgid "r reload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.release"
+msgid "enter release"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.toggle_unchanged"
+msgid "u unchanged"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.detail"
+msgid "d detail"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.scroll"
+msgid "↑↓ scroll"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.language"
+msgid "l language"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.no_repo"
+msgid "No repository configured"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.no_config"
+msgid "No config found: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.config_error"
+msgid "Config error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.repo"
+msgid "repo"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.apps"
+msgid "apps"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.selected_count"
+msgid "selected"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.issues_count"
+msgid "issues"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.added"
+msgid "added"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.modified"
+msgid "modified"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.status"
+msgid "status"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.log"
+msgid "log"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.empty_log"
+msgid "Publish output appears here."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.publish_start"
+msgid "Publishing {} APK(s)…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.publish_done"
+msgid "Publish completed. Check the log and verify."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.publish_failed"
+msgid "Publish failed: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.verify_running"
+msgid "Verifying…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.verify_ok"
+msgid "Verification passed."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.verify_failed"
+msgid "Verification failed."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.confirm_title"
+msgid "Confirm publish"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.confirm_body"
+msgid "Publish {} APK(s) to {}?"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.confirm_hint"
+msgid "enter confirm   esc cancel"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.need_fix"
+msgid "Fix blocking issues before publishing."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.need_fix_detail"
+msgid "See the Checks/Preflight tabs for suggested fixes."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.repo_title"
+msgid "Published apps"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.repo_empty"
+msgid "Repository has not been published yet."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.repo_versions"
+msgid "{} version(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.repo_latest"
+msgid "latest {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.no_selection"
+msgid "Select at least one app in Sources."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.scanning"
+msgid "Scanning…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.scan_done"
+msgid "{} APK(s) in {} app(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.error"
+msgid "Error"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "ui.hint_tab"
+msgid "1-6 switch tabs"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "issue.suggestion"
+msgid "Suggestion: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.unreadable"
+msgid "Verify the APK is complete and readable with apksigner; make sure androguard is installed, then rebuild or re-download the file."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.id"
+msgid "Check that the APK has a valid package name and versionCode > 0, then rebuild it."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.appid"
+msgid "Android application ids may only contain letters, digits, '_' and '.'; fix the package id and rebuild."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.file_name"
+msgid "Rename the APK to <appid>_<versionCode>.apk, or relax [policy] file_name."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.unsigned"
+msgid "Sign the APK with apksigner, or set unsigned_apk = \"sign\" in [policy] (the metadata Builds entry must match the version)."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.signature"
+msgid "Re-sign the APK with a valid certificate using apksigner and check that the signature verifies."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.duplicate"
+msgid "Bump versionCode and rebuild; to replace a published version set allow_replace = true in [policy] and confirm with --typed <repo>; keep only one duplicate APK per batch."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.downgrade"
+msgid "Build with a versionCode higher than the latest published version, or adjust downgrade in [policy]."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.debuggable"
+msgid "Use a release build without debuggable/testOnly flags and re-sign it."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.signer_mismatch"
+msgid "Sign with the same key as previous releases, or add the new certificate SHA-256 to AllowedAPKSigningKeys in metadata."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.apk.target_sdk"
+msgid "Raise targetSdkVersion to at least 23 with target >= minSdk, or adjust target_sdk in [policy]."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.meta.missing"
+msgid "Create metadata/<appid>.yml (use New app in TUI/Web or the client metadata edit/upload commands), or enable create_metadata in [policy] to generate a skeleton."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.meta.invalid"
+msgid "Fix metadata/<appid>.yml so it is valid YAML with a top-level mapping; Web edit or metadata upload rewrites it atomically."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.meta.fields"
+msgid "Fill in Summary, Description, License and Categories in metadata/<appid>.yml, or adjust metadata_fields in [policy]."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.meta.build_disabled"
+msgid "Remove disable: true for this versionCode from Builds in metadata/<appid>.yml."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.meta.build_missing"
+msgid "Add a matching Builds entry for this versionCode in metadata/<appid>.yml, or adjust metadata_build in [policy]."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.meta.build_missing_sign"
+msgid "Add a Builds entry for this versionCode (with versionName/commit as needed) to metadata/<appid>.yml so fdroid publish can sign it."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.base"
+msgid "Set [[repo]].base to the existing, writable repository directory in the config file."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.tool"
+msgid "Install the missing tools: sudo apt install fdroidserver apksigner default-jdk-headless python3 python3-yaml python3-pil androguard."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.pyyaml"
+msgid "Install PyYAML: sudo apt install python3-yaml (or pip install pyyaml)."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.config"
+msgid "Check that <base>/config.yml exists and is valid YAML, or initialize the repository with fdroid init."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.repo_url"
+msgid "Set repo_url in config.yml to the full repository URL ending in /repo, e.g. https://example.org/fdroid/repo."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.keyalias"
+msgid "Set repo_keyalias and keystore in config.yml, or configure repo_pubkey for a smartcard setup."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.keystorepass"
+msgid "Set keystorepass/keypass in config.yml or export FDROID_KEY_STORE_PASS."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.keystore"
+msgid "Fix the keystore path/permissions in config.yml, or generate a key with fdroid update --create-key."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.cache"
+msgid "Make the cache directory writable (default ~/.cache/fdroid-repo-tool or FRT_CACHE); under systemd set XDG_CACHE_HOME appropriately."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.space"
+msgid "Free disk space: keep at least 1.5x the APK size plus 8 MiB available."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.preflight.index"
+msgid "Fix the [[repo]].index path or restore index-v2.json; make sure it is a readable regular file."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.verify.index"
+msgid "Re-run fdroid update / release, or restore index-v2.json from backup if the index is corrupt."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.verify.entry"
+msgid "Re-run fdroid update to regenerate entry.json/entry.jar with a valid signature, or restore them from backup."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.verify.diff"
+msgid "Re-run fdroid update to regenerate the diff files, or remove stale diff references from entry.json."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.verify.app"
+msgid "Publish the APK again and verify the index and repo files were not modified manually."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.verify.file"
+msgid "Restore the published APK into repo/ or re-publish; avoid deleting files referenced by the index."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.verify.hash"
+msgid "The APK on disk differs from the index: restore the original file or re-publish to regenerate the index."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.verify.signer"
+msgid "Re-publish with the original signing key, or update metadata/index through a proper release."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.verify.icon"
+msgid "Provide metadata/<appid>/en-US/icon.png (or jpg/jpeg) and re-publish, or check the repo icon files and hashes."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "hint.generic"
+msgid "Fix the reported problem and re-run check/preflight; see the detail for the affected file."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.yes"
+msgid "yes"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.no"
+msgid "no"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.unknown"
+msgid "unknown"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.none"
+msgid "none"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.none.paren"
+msgid "(none)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.target"
+msgid "Target"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.default"
+msgid "default"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.error"
+msgid "Error"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.cfg.not_found"
+msgid "client config not found: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.cfg.parse"
+msgid "cannot parse client config {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.cfg.read"
+msgid "cannot read client config {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.cfg.bad_lang"
+msgid "invalid language in client config: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.network"
+msgid "network error"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.empty_address"
+msgid "server address is empty"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.unix_path"
+msgid "unix: server needs a socket path"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.https"
+msgid "https:// is not supported; use http://127.0.0.1:<port> or unix:/path"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.scheme"
+msgid "server address must start with http:// or unix:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.no_host"
+msgid "server address has no host"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.bad_chars"
+msgid "server address contains invalid characters"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.query"
+msgid "server address must not contain a query or fragment"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.ipv6_unterminated"
+msgid "unterminated IPv6 address in server address"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.ipv6_chars"
+msgid "invalid characters after IPv6 address"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.ipv6_brackets"
+msgid "put IPv6 addresses in brackets, e.g. http://[::1]:8080"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.bad_port"
+msgid "invalid port: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.bad_json"
+msgid "invalid JSON response: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.request_failed"
+msgid "request failed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.socket_too_long"
+msgid "unix socket path is too long"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.connect_failed"
+msgid "cannot connect to {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.resolve_failed"
+msgid "cannot resolve {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.bad_response"
+msgid "malformed HTTP response: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.response_too_large"
+msgid "server response is too large"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.job_timeout"
+msgid "job {} timed out"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.no_files"
+msgid "no files selected"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.job_failed"
+msgid "job {} failed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.http.open_failed"
+msgid "cannot open {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.value"
+msgid "{} needs a value"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.unknown_opt"
+msgid "unknown option: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.opt_no_value"
+msgid "option does not take a value: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.bad_lang"
+msgid "invalid language: {} (use zh-CN, en-US or auto)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.request_failed"
+msgid "request failed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.no_command"
+msgid "no command specified"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.server_address"
+msgid "invalid server address '{}': {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.unknown_command"
+msgid "unknown command: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.progress.canceled"
+msgid "Canceled."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.usage"
+msgid "error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.run_help"
+msgid "Run 'fdroid-repo-client --help' for usage."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.api_code"
+msgid "error [{}]: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.api"
+msgid "error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.no_files"
+msgid "no files specified"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.too_many_files"
+msgid "too many files: the server accepts at most {} per upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.upload_too_large"
+msgid "upload exceeds the server size limit ({})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.file_not_found"
+msgid "file not found: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.file_directory"
+msgid "directories are not supported; pass individual files: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.file_regular"
+msgid "not a regular file: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.file_size"
+msgid "cannot read file size for {}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.file_name"
+msgid "invalid file name: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.invalid_upload_response"
+msgid "upload response is missing upload_id or job_id"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.invalid_publish_response"
+msgid "publish response is missing job_id"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.preview_blocked"
+msgid "preview is blocked; fix blocking issues before publishing"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.publish_canceled_ack"
+msgid "publish canceled; warnings were not acknowledged"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.ack_required"
+msgid "warnings need acknowledgement; pass --ack"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.replace_canceled"
+msgid "publish canceled; replacement not confirmed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.replace_hint"
+msgid "same-version replacement requires typing {}; pass --typed {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.replace_mismatch"
+msgid "typed text does not match \"{}\""
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.publish_canceled"
+msgid "publish canceled"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.yes_required"
+msgid "confirmation required; pass --yes to publish"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.info_args"
+msgid "info takes no arguments"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.repos_args"
+msgid "repos takes no arguments"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.apps_args"
+msgid "apps takes no arguments"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.app_id"
+msgid "app needs an appid"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.upload_no_files"
+msgid "upload needs at least one file"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.uploads_args"
+msgid "uploads takes no arguments"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.upload_show_id"
+msgid "upload-show needs an upload id (or choose from the list)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.preview_show_id"
+msgid "preview show needs a preview id"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.preview_id"
+msgid "preview requires an upload id, --app <appid> or 'show <id>'"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.version_code_single"
+msgid "--version-code only supports a single app"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.preview_id_empty"
+msgid "--preview needs an id"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.publish_mutual"
+msgid "--upload, --preview and --app are mutually exclusive"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.publish_preview_files"
+msgid "--preview cannot be combined with files"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.publish_upload_files"
+msgid "--upload cannot be combined with files"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.publish_input"
+msgid "publish needs files, --app, --upload <id> or --preview <id>"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.publish_target_scope"
+msgid "--app/--version-code only apply when creating a new preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.upload_id_empty"
+msgid "--upload needs an id"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.job_id"
+msgid "job needs a job id"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.metadata_need_sub"
+msgid "metadata needs a subcommand: show, edit, upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.metadata_show_id"
+msgid "metadata show needs an appid"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.metadata_edit_args"
+msgid "metadata edit needs <appid> and at least one field option"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.metadata_upload_args"
+msgid "metadata upload needs <appid> <file.yml>"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.err.operation_canceled"
+msgid "operation canceled."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.progress.uploading_files"
+msgid "Uploading {} file(s) ({})…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.progress.uploading"
+msgid "Uploaded {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.progress.upload_started"
+msgid "Upload {} started; waiting for scan…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.progress.publishing"
+msgid "Publishing…"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.progress.published"
+msgid "Published: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.progress.metadata_saved"
+msgid "metadata saved: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.hint_single"
+msgid "Up/Down select, Enter confirm, type to filter, Esc cancel"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.hint_multi"
+msgid "Up/Down move, Space toggle, Enter confirm, type to filter, Esc cancel"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.selected_count"
+msgid "{} of {} selected"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.total_count"
+msgid "{} item(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.query_number"
+msgid "numbers: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.query_filter"
+msgid "filter: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.no_match"
+msgid "no match"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.window"
+msgid "{}-{} / {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.selected"
+msgid "selected: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.no_choices"
+msgid "no choices available"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.select"
+msgid "Select"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.multi"
+msgid "Enter numbers (space/comma separated, all for everything)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.invalid"
+msgid "invalid selection, try again"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.files"
+msgid "File paths (space separated)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.publish_mode_title"
+msgid "Choose publish source"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.publish_mode_upload"
+msgid "Use an existing upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.publish_mode_preview"
+msgid "Use an existing preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.publish_mode_app"
+msgid "Choose a scanned app"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.publish_mode_files"
+msgid "Upload APK files"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.cancel"
+msgid "Cancel"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.choose_upload_title"
+msgid "Choose an upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.choose_upload_apps_title"
+msgid "Choose apps to preview (space to multi-select)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.choose_preview_title"
+msgid "Choose a preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.choose_job_title"
+msgid "Choose a job"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.choose_app_title"
+msgid "Choose an app"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.choose_metadata_action"
+msgid "Metadata action"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.metadata_show"
+msgid "Show metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.metadata_edit"
+msgid "Edit metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.metadata_upload"
+msgid "Upload metadata YAML"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.metadata_appid"
+msgid "appid"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.metadata_file"
+msgid "YAML file path"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.metadata_field"
+msgid "{} (empty keeps current)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.metadata_categories"
+msgid "Categories (comma separated, empty keeps current)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.prompt.menu"
+msgid "Enter selection"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.confirm.ack_prompt"
+msgid "Preview has warnings; continue? [y/N] "
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.confirm.replace_prompt"
+msgid "Same-version replacement: type {} to confirm: "
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.confirm.publish_prompt"
+msgid "Publish {}? [y/N] "
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.notify.publish_failed"
+msgid "Publish failed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.notify.publish_complete"
+msgid "Publish complete"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.notify.publish_complete_body"
+msgid "{} published"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.notify.metadata_saved"
+msgid "Metadata saved"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.title"
+msgid "fdroid-repo-client menu"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.upload"
+msgid "Upload APKs"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.uploads"
+msgid "List uploads"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.upload_show"
+msgid "Show upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.preview"
+msgid "Create preview"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.publish"
+msgid "Preview and publish"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.jobs"
+msgid "View job"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.apps"
+msgid "List scanned apps"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.app"
+msgid "Show app"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.metadata"
+msgid "Edit/upload metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.repos"
+msgid "List repos"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.info"
+msgid "Service info"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.menu.quit"
+msgid "Quit"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.extracting"
+msgid "extracting"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.uploaded"
+msgid "uploaded"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.scanning"
+msgid "scanning"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.ready"
+msgid "ready"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.failed"
+msgid "failed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.published"
+msgid "published"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.queued"
+msgid "queued"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.running"
+msgid "running"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.done"
+msgid "done"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.upload"
+msgid "upload"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.publish"
+msgid "publish"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.metadata"
+msgid "metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.rescan"
+msgid "rescan"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.new"
+msgid "new"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.upgrade"
+msgid "upgrade"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.downgrade"
+msgid "downgrade"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.same"
+msgid "same"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.ok"
+msgid "ok"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.warn"
+msgid "warn"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.label.block"
+msgid "block"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.info.api_version"
+msgid "API version: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.info.features"
+msgid "Features: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.info.max_upload"
+msgid "Max upload: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.info.max_json"
+msgid "Max JSON body: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.info.max_files"
+msgid "Max files: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.info.repo"
+msgid "Active repo: {} ({})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.repos.title"
+msgid "Repositories:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.repos.none"
+msgid "No repositories configured."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.repos.error"
+msgid "error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.repos.published"
+msgid "published apps: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.repos.index_ok"
+msgid "index ok"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.repos.index_bad"
+msgid "index unavailable"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.none"
+msgid "No previews."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.jobs.none"
+msgid "No jobs."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.apps.title"
+msgid "Scanned apps:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.apps.none"
+msgid "No apps found."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.apps.header"
+msgid "Status"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.apps.name"
+msgid "Name"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.apps.version"
+msgid "Version"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.apps.meta"
+msgid "metadata"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.apps.apk"
+msgid "APK"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.apps.published"
+msgid "published"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.title"
+msgid "App {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.name"
+msgid "Name: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.status"
+msgid "Status: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.metadata"
+msgid "metadata: {} ({})"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.metadata_error"
+msgid "metadata error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.apks"
+msgid "APKs:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.published"
+msgid "Published versions:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.metadata_fields"
+msgid "Metadata:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.id"
+msgid "package: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.version_code"
+msgid "versionCode: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.version_name"
+msgid "versionName: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.signer"
+msgid "signer: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.size"
+msgid "size: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.app.missing"
+msgid "(not set)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.title"
+msgid "Uploads:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.none"
+msgid "No uploads."
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.id"
+msgid "ID"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.created"
+msgid "Created"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.status"
+msgid "Status"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.files"
+msgid "Files"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.apks"
+msgid "APKs"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.size"
+msgid "Size"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.uploads.error_line"
+msgid "    ! {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.title"
+msgid "Upload {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.created"
+msgid "Created: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.status"
+msgid "Status: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.error"
+msgid "Error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.bytes"
+msgid "Size: {} ({} bytes)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.files"
+msgid "Files:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.file_line"
+msgid "  {}  {}  {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.apks"
+msgid "Usable APKs:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.upload.apk_line"
+msgid "  {}  {} ({})  {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.title"
+msgid "Preview {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.upload"
+msgid "Upload: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.app"
+msgid "App: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.created"
+msgid "Created: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.expires"
+msgid "Expires: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.status"
+msgid "Status: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.status_blocked"
+msgid "BLOCKED"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.status_ready"
+msgid "ready"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.needs_ack"
+msgid " (warnings need ack)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.replace"
+msgid " (same-version replacement)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.replace_disabled"
+msgid "same-version replacement is disabled (allow_replace=false)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.warnings"
+msgid "Warnings:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.suggestion"
+msgid "Suggestion: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.checks"
+msgid "Checks: {} ok, {} warning(s), {} blocking"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.preflight"
+msgid "Preflight:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.diff"
+msgid "Diff: +{} ~{} -{} ={}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.no_visible_changes"
+msgid "  (no visible changes)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.commands"
+msgid "Commands:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.copies"
+msgid "APK copies:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.create_metadata"
+msgid "Metadata to create:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.icons"
+msgid "Icons:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.signs_unsigned"
+msgid "Will sign {} unsigned APK(s)"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.plan_error"
+msgid "Plan error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.confirm"
+msgid "Replacement confirmation text: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.apks"
+msgid "APKs:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.preview.verify"
+msgid "Verify:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.title"
+msgid "Job {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.kind"
+msgid "Kind: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.state"
+msgid "State: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.progress"
+msgid "Progress: {}%"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.created"
+msgid "Created: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.error"
+msgid "Error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.result"
+msgid "Result: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.upload"
+msgid "Upload: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.rolled_back"
+msgid "rolled back"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.ok"
+msgid "ok: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.log"
+msgid "Log:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.job.verify"
+msgid "Verification issues:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.tree.index"
+msgid "index {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.tree.files_changed"
+msgid "{}/{} file(s) changed"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.metadata.title"
+msgid "Metadata {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.metadata.exists"
+msgid "exists: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.metadata.ok"
+msgid "ok: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.metadata.error"
+msgid "error: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.metadata.field"
+msgid "{}: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.metadata.builds"
+msgid "Builds:"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.metadata.build_line"
+msgid "  versionCode={} versionName={}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.metadata.saved"
+msgid "Saved metadata: {}"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.main"
+msgid "Usage:\n  fdroid-repo-client [global options] <command> [args...]\n  fdroid-repo-client [global options] menu\n\nCommands:\n  info                         Service version, features and limits\n  repos                        List configured repositories\n  apps                         List scanned apps\n  app [appid]                  App details\n  upload <file.apk>...         Upload APKs and wait for scanning\n  uploads                      List uploads\n  upload-show [id]             Upload details\n  preview [upload-id|--app id] Create preview (use 'show <id>' to view)\n  publish [options] [file.apk]... Preview, confirm and publish\n  job [id] [--follow]          Show an async job\n  metadata show|edit|upload    Show, edit or upload metadata\n  menu                         Interactive menu\n\nGlobal options:\n  -s, --server <url>     Server address (http:// or unix:)\n  -c, --config <path>    Client config file\n      --lang <code>      Output language: zh-CN|en-US|auto\n      --json             Emit one JSON document on stdout (errors on stderr)\n      --no-notify        Disable desktop notifications\n  -q, --quiet            Suppress progress and streamed job logs\n      --non-interactive  Script mode (alias --script): implies --json, no prompts\n      --show-unchanged   Show unchanged entries in the preview tree\n  -V, --version          Show version\n  -h, --help             Show help; also 'help <command>'\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.info"
+msgid "Usage: fdroid-repo-client info\n\nShows server version, API version, features, limits and active repo.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.repos"
+msgid "Usage: fdroid-repo-client repos\n\nLists configured repositories and index status.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.apps"
+msgid "Usage: fdroid-repo-client apps\n\nLists apps scanned from the artifacts directory.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.app"
+msgid "Usage: fdroid-repo-client app [appid]\n\nShows app APKs, metadata and published versions.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.upload"
+msgid "Usage: fdroid-repo-client upload <file.apk>...\n\nUploads APKs (multipart field 'files'), waits for background scanning and shows the result.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.uploads"
+msgid "Usage: fdroid-repo-client uploads\n\nLists uploads from the current server session.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.upload_show"
+msgid "Usage: fdroid-repo-client upload-show [upload-id]\n\nShows upload details; selects interactively if the id is omitted.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.preview"
+msgid "Usage:\n  fdroid-repo-client preview [upload-id] [--app <appid> | --appids a,b]\n  fdroid-repo-client preview --app <appid> [--version-code N]\n  fdroid-repo-client preview show [preview-id]\n\nCreate or view a release preview. Previews expire after one hour and can be published once.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.publish"
+msgid "Usage:\n  fdroid-repo-client publish [--ack] [--typed <text>] [--yes] [--dry-run] <file.apk>...\n  fdroid-repo-client publish --upload <upload-id> [options]\n  fdroid-repo-client publish --preview <preview-id> [options]\n  fdroid-repo-client publish --app <appid> [options]\n\nCreates a preview and publishes after confirmation. --dry-run only creates and shows the preview.\nA blocked preview exits with 1; warnings need --ack; same-version replacement needs --typed\nmatching the preview confirm_text (repository name); final publishing needs --yes\n(or interactive confirmation).\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.job"
+msgid "Usage: fdroid-repo-client job [job-id] [--follow]\n\nShows job state and log; --follow polls until completion.\n"
+msgstr ""
+
+#: src/i18n.cpp
+msgctxt "c.help.metadata"
+msgid "Usage:\n  fdroid-repo-client metadata show <appid>\n  fdroid-repo-client metadata edit <appid> [--name V] [--summary V] [--description V]\n      [--license V] [--categories a,b] [--source-code URL] [--issue-tracker URL]\n      [--website URL] [--author-name V] [--version-code N] [--version-name V]\n  fdroid-repo-client metadata upload <appid> <file.yml>\n\nShow, edit or upload metadata/<appid>.yml. Editing preserves untouched fields;\nupload validates that the YAML top level is a mapping before atomic replacement.\n"
+msgstr ""

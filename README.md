@@ -1,10 +1,10 @@
 # fdroid-repo-tool
 
-版本：**0.2.9**
+版本：**0.3.0**
 
 F-Droid 仓库的**发布前置闸门**：扫描 APK 产物目录 → 校验 APK 与 `metadata/` → 预检 fdroidserver 工作目录 → 预览 `index-v2.json` 变更 → 确认 → 按需生成 metadata 骨架/图标 → 执行 `fdroid update` → 发布后回读索引核对。
 
-TUI 基于 FTXUI，配置用 TOML（默认 `~/.config/fdroid-repo-tool/config.toml`），界面支持 **zh-CN / en-US**，同时提供可脚本化的 `scan` / `check` / `release` / `verify` 命令。另有本地 Web UI（`fdroid-repo-tool web`）、版本化的 `/api/v1` JSON API、以及独立命令行客户端 `fdroid-repo-client`（独立 deb 包，支持交互选择器、后台任务日志、桌面通知与 shell 补全）。文档见 [`docs/api-v1.zh-CN.md`](docs/api-v1.zh-CN.md)（[English](docs/api-v1.md)）和 [`docs/client.md`](docs/client.md)（[English](docs/client.en.md)）。
+TUI 基于 FTXUI，配置用 TOML（默认 `~/.config/fdroid-repo-tool/config.toml`），界面内置英文源与中文（**en-US / zh-CN**），并通过 `po/*.po` 动态加载其他语言（Weblate 管理，见 [`docs/translating.md`](docs/translating.md)）；同时提供可脚本化的 `scan` / `check` / `release` / `verify` 命令。另有本地 Web UI（`fdroid-repo-tool web`）、版本化的 `/api/v1` JSON API、以及独立命令行客户端 `fdroid-repo-client`（独立 deb 包，支持交互选择器、后台任务日志、桌面通知与 shell 补全）。文档见 [`docs/api-v1.zh-CN.md`](docs/api-v1.zh-CN.md)（[English](docs/api-v1.md)）和 [`docs/client.md`](docs/client.md)（[English](docs/client.en.md)）。
 
 ---
 
@@ -139,7 +139,7 @@ delete_unknown = false      # --delete-unknown（破坏性）
 [ui]
 detail = "normal"           # summary | normal | full
 unchanged_fold = 15
-language = "auto"           # auto | en-US | zh-CN
+language = "auto"           # auto | en-US | zh-CN | any installed po/<locale>.po tag
 show_unchanged = true
 
 [web]
@@ -221,7 +221,7 @@ fdroid-repo-tool web --listen 127.0.0.1:9000
 - Web UI 与 CLI/TUI 共用 `build_release_inputs()` / `publish_selected()`，规则、锁、备份与回滚行为一致；发布语义是**完整仓库更新**，发布后校验覆盖整个索引。
 - 服务端配置（含 `[policy]`、`[update]` 的 `fdroid update` 开关）只由服务端管理，客户端不负责这些设置。
 - 服务默认只绑定 `127.0.0.1`，**没有登录或鉴权**；不要直接暴露到公网。需要远程访问时请放在带认证的反向代理后面。
-- 输出语言：CLI/TUI 默认跟随 `LANG`/`LC_ALL`/`LANGUAGE`，可用 `--lang zh-CN` 或 `[ui] language = "zh-CN"` 强制。**Web 服务端作为 daemon 运行时语言由请求者决定**：API 客户端会发送 `?lang=`；浏览器按 `?lang=` / 页眉 中文/EN 选择的 cookie / `Accept-Language` 依次协商；只有请求完全未指定语言时才回退到 `[ui] language`（`auto` 回退英文）。页眉语言切换只写请求者自己的 cookie，不修改服务端配置，也不影响其他客户端。
+- 输出语言：CLI/TUI 默认跟随 `LANG`/`LC_ALL`/`LANGUAGE`，可用 `--lang zh-CN` 或 `[ui] language = "zh-CN"` 强制。**Web 服务端作为 daemon 运行时语言由请求者决定**：API 客户端会发送 `?lang=`；浏览器按 `?lang=` / 页眉 中文/EN 选择的 cookie / `Accept-Language` 依次协商；只有请求完全未指定语言时才回退到 `[ui] language`（`auto` 回退英文）。页眉语言切换只写请求者自己的 cookie，不修改服务端配置，也不影响其他客户端。可用语言由运行时发现的 `po/*.po` 决定（见 [`docs/translating.md`](docs/translating.md)），Weblate 新增语言后无需重新编译。
 
 #### systemd / socket activation
 

@@ -1942,8 +1942,8 @@ void print_usage_for(const std::string& command) {
 
 bool valid_lang_setting(const std::string& raw) {
   std::string s = lower_ascii(raw);
-  return s == "auto" || s == "zh" || s == "zh-cn" || s == "zh_cn" || s == "en" ||
-         s == "en-us" || s == "en_us";
+  if (s == "auto") return true;
+  return frt::language_available(raw);
 }
 
 }  // namespace

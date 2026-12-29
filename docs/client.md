@@ -9,7 +9,7 @@ Python 运行时，通过普通 TCP（`http://`，可选反向代理路径前缀
 
 **职责边界**：客户端只负责调用 `/api/v1`（上传、预览、确认、发布、查看任务）并
 展示服务端返回的结果。客户端按自己的 `--lang` / 配置文件 `language` 输出界面
-文案，并在 API 请求中附加 `lang=zh-CN|en-US`，让服务端返回对应语言的 issue
+文案，并在 API 请求中附加 `lang=<code>`（如 `zh-CN`、`en-US` 或其他已安装的 PO 语言），让服务端返回对应语言的 issue
 消息与修复建议；服务端 daemon 不依赖自身 locale。仓库路径、检查策略、`fdroid update` 参数（`[update]`，例如
 `--rename-apks`、`--clean`、`--icons` 等）、`auto_icon`/`refresh_icon`、Web 监听和
 签名密钥都属于服务端设置，客户端不读取、不配置也不传递这些参数。发布语义是完整
@@ -50,14 +50,14 @@ cp /usr/share/doc/fdroid-repo-client/examples/client.toml ~/.config/fdroid-repo-
 ```toml
 [client]
 server = "http://127.0.0.1:8080"
-language = "auto"         # 输出语言: auto / zh-CN / en-US
+language = "auto"         # 输出语言: auto / en-US / zh-CN / 任一已安装的 PO 语言
 notify = true             # 是否发送桌面通知
 show_unchanged = false    # 预览变更树是否显示未变更项
 ```
 
 `server` 和 `language` 也可以写在顶层（无 `[client]` 段）。输出语言默认跟随
 `LANGUAGE`/`LC_ALL`/`LANG`（中文 locale 自动使用中文），也可用
-`--lang zh-CN|en-US|auto` 或配置文件的 `language` 覆盖；帮助、交互提示、错误和
+`--lang <code>|auto` 或配置文件的 `language` 覆盖（可用语言由运行时发现的 `po/*.po` 决定）；帮助、交互提示、错误和
 表格会保持一致。
 
 ## Shell 自动补全
@@ -79,7 +79,7 @@ upload 的文件补全。
 ```text
 -s, --server <url>     服务端地址（http:// 或 unix:）
 -c, --config <path>    客户端配置文件
-    --lang <code>      输出语言: zh-CN|en-US|auto
+    --lang <code>      输出语言: auto 或已安装的 PO 语言（如 zh-CN、en-US）
     --json             在 stdout 输出单个 JSON 文档（错误 JSON 写入 stderr）
     --no-notify        禁用桌面通知
 -q, --quiet            不输出上传/任务进度和流式日志
